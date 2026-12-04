@@ -8,7 +8,7 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
 export function AuthGate({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const [allowed, setAllowed] = React.useState(false);
+  const [userId, setUserId] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     let mounted = true;
@@ -27,19 +27,19 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         return;
       }
 
-      setAllowed(true);
+      setUserId(data.session.user.id);
     };
 
     run();
 
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!session) {
-        setAllowed(false);
+        setUserId(null);
         router.replace("/login");
         return;
       }
 
-      setAllowed(true);
+      setUserId(session.user.id);
     });
 
     return () => {
@@ -48,7 +48,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     };
   }, [router, pathname]);
 
-  if (!allowed) return null;
-  return <>{children}</>;
+  if (!userId) return null;
+  return <React.Fragment key={userId}>{children}</React.Fragment>;
 }
 

@@ -27,6 +27,8 @@ import {
 } from "@/components/ui/collapsible";
 import { Separator } from "@/components/ui/separator";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { ReleaseUpdatesDialog } from "@/features/releases/ReleaseUpdatesDialog";
+import packageInfo from "../../../package.json";
 
 function toneClass(tone: NavItem["tone"]) {
   if (tone === "success") return "text-[color:var(--sis-success)]";
@@ -197,6 +199,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {cityName ?? "Município não configurado"} • {todayLabel}
           </div>
         </div>
+        <p className="mt-2 px-3 text-xs text-white/70">Versão {packageInfo.version}</p>
       </div>
     </>
   );
@@ -297,10 +300,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main id="main-content" className="min-w-0 p-4 md:p-6">
+        <main id="main-content" tabIndex={-1} className="min-w-0 p-4 md:p-6">
           {children}
         </main>
       </div>
+      <ReleaseUpdatesDialog version={packageInfo.version} />
     </div>
   );
 }

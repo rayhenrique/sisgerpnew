@@ -6,6 +6,7 @@ import {
   FileText,
   Home,
   Settings,
+  Sparkles,
   Tag,
   TrendingDown,
   TrendingUp,
@@ -34,6 +35,7 @@ export const primaryNav: NavItem[] = [
   { label: "Relatórios", href: "/relatorios", Icon: BarChart3 },
   { label: "Configurações", href: "/configuracoes", Icon: Settings },
   { label: "Manual do Usuário", href: "/manual", Icon: BookOpen },
+  { label: "Novidades do sistema", href: "/novidades", Icon: Sparkles },
 ];
 
 export const adminNav: NavItem[] = [

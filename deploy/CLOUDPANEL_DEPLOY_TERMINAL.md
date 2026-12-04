@@ -278,6 +278,8 @@ Se falhar no domínio mas funcionar no localhost, o problema está no proxy/vhos
 
 ## 8) Atualizar o sistema (deploy de nova versão)
 
+Para produção, selecione o commit da tag da GitHub Release publicada conforme [Releases e novidades](RELEASES.md). Use o procedimento de build e reinício abaixo a partir desse commit.
+
 Checklist rápido antes:
 - Garanta que você está no diretório do app (onde existe `package.json`).
 - Faça os comandos como o **usuário do site** para evitar permissões quebradas.
@@ -288,13 +290,19 @@ Como usuário do site:
 
 ```bash
 cd "$APP_DIR"
-git pull origin main
-npm ci
-npm run build
-mkdir -p .next/standalone/.next
-rm -rf .next/standalone/.next/static
-cp -R .next/static .next/standalone/.next/static
-rm -rf .next/standalone/public
+TAG=vX.Y.Z
+test "$(gh release view "$TAG" --json isDraft,isPrerelease --jq '.isDraft or .isPrerelease')" = false &&
+git fetch --no-tags origin "refs/tags/$TAG" &&
+test "$(git rev-parse 'FETCH_HEAD^{commit}')" = "$(gh api "repos/{owner}/{repo}/commits/$TAG" --jq '.sha')" &&
+git checkout --detach FETCH_HEAD &&
+test "$(node -p 'require("./package.json").version')" = "${TAG#v}" &&
+npm ci --include=dev &&
+npm run releases:check &&
+npm run build &&
+mkdir -p .next/standalone/.next &&
+rm -rf .next/standalone/.next/static &&
+cp -R .next/static .next/standalone/.next/static &&
+rm -rf .next/standalone/public &&
 cp -R public .next/standalone/public
 ```
 
@@ -310,8 +318,14 @@ systemctl status sisgerp --no-pager
 ```bash
 sudo -u USUARIO_DO_SITE -H bash -lc '
 cd /home/USUARIO_DO_SITE/htdocs/SEU_DOMINIO &&
-git pull origin main &&
-npm ci &&
+TAG=vX.Y.Z &&
+test "$(gh release view "$TAG" --json isDraft,isPrerelease --jq ".isDraft or .isPrerelease")" = false &&
+git fetch --no-tags origin "refs/tags/$TAG" &&
+test "$(git rev-parse "FETCH_HEAD^{commit}")" = "$(gh api "repos/{owner}/{repo}/commits/$TAG" --jq .sha)" &&
+git checkout --detach FETCH_HEAD &&
+test "$(node -p "require(\"./package.json\").version")" = "${TAG#v}" &&
+npm ci --include=dev &&
+npm run releases:check &&
 npm run build &&
 mkdir -p .next/standalone/.next &&
 rm -rf .next/standalone/.next/static &&

@@ -1,6 +1,6 @@
 {
   "name": "sisgerp",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev --webpack",
@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
+    "releases:check": "node scripts/release-notes.mjs",
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
