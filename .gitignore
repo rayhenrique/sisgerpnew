@@ -9,6 +9,8 @@ web/node_modules/
 web/.next/
 out/
 web/out/
+src/features/releases/generated-catalog.json
+src/features/releases/generated-catalog.*.tmp
 
 # testing
 coverage/

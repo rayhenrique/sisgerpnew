@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import packageInfo from "../../../package.json";
-import notes from "../../../releases/published.json";
+import notes from "./generated-catalog.json";
 import { publishedSchema } from "./schema.mjs";
 import { compareSemVer, isStableVersion } from "./semver.mjs";
 

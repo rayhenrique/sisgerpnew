@@ -67,7 +67,7 @@ Notas importantes:
 
 ## 4) Fazer deploy do código via Git (recomendado)
 
-Em produção, faça checkout do commit da tag publicada conforme [Releases e novidades](RELEASES.md). Se a integração do CloudPanel só aceitar a ponta de uma branch, use o fluxo pelo terminal para selecionar o commit da release.
+Em produção, atualize a branch `main` conforme [Versionamento e novidades](RELEASES.md). O build valida a versão e gera o catálogo a partir do changelog antes do reinício.
 
 1. No site Node.js, abra **Git** (ou **Deployment → Git**).
 2. Preencha:

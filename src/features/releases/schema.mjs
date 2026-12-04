@@ -7,10 +7,9 @@ const note = z.strictObject({
   text: z.string().min(1).max(200).refine((text) => text === text.trim() && !/[\r\n]/.test(text)),
 });
 
-export const pendingSchema = z.array(note);
 export const publishedSchema = z.array(z.strictObject({
   version: versionSchema,
-  notes: pendingSchema.min(1),
+  notes: z.array(note).min(1),
 })).refine(
   (entries) => entries.every((entry, index) => index === 0 ||
     (isStableVersion(entry.version) && isStableVersion(entries[index - 1].version) &&

@@ -3,12 +3,17 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "predev": "npm run releases:generate",
     "dev": "next dev --webpack",
+    "prebuild": "npm run releases:generate",
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint",
+    "pretest": "npm run releases:generate",
     "test": "vitest run",
     "releases:check": "node scripts/release-notes.mjs",
+    "releases:generate": "node scripts/release-notes.mjs --generate",
+    "pretest:coverage": "npm run releases:generate",
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
