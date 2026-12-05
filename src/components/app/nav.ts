@@ -21,7 +21,7 @@ export type NavItem = {
   tone?: "default" | "success" | "danger";
 };
 
-export const primaryNav: NavItem[] = [
+const allPrimaryNav: NavItem[] = [
   { label: "Dashboard", href: "/dashboard", Icon: Home },
   { label: "Painel Gestor", href: "/painel-gestor", Icon: BarChart3 },
   { label: "Categorias", href: "/categorias", Icon: Tag },
@@ -44,8 +44,14 @@ export const adminNav: NavItem[] = [
   { label: "Backups", href: "/backup", Icon: Database },
 ];
 
-export function getPageTitle(pathname: string) {
-  const all = [...primaryNav, ...adminNav];
+export const primaryNav = allPrimaryNav.filter((item) => item.href !== "/painel-gestor");
+
+export function getPrimaryNav(painelGestorEnabled = false) {
+  return painelGestorEnabled ? allPrimaryNav : primaryNav;
+}
+
+export function getPageTitle(pathname: string, painelGestorEnabled = false) {
+  const all = [...getPrimaryNav(painelGestorEnabled), ...adminNav];
 
   const direct = all.find((i) => i.href === pathname);
   if (direct) return direct.label;

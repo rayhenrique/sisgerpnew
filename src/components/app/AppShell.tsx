@@ -6,7 +6,7 @@ import * as React from "react";
 import { ChevronDown, ChevronRight, Building2, Menu } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { adminNav, getPageTitle, primaryNav, type NavItem } from "@/components/app/nav";
+import { adminNav, getPageTitle, getPrimaryNav, type NavItem } from "@/components/app/nav";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { useMyProfile } from "@/features/adminUsers/useMyProfile";
 import { canManageUsers } from "@/features/adminUsers/rbac";
@@ -85,10 +85,16 @@ function SidebarLink({
   );
 }
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({
+  children,
+  painelGestorEnabled = false,
+}: {
+  children: React.ReactNode;
+  painelGestorEnabled?: boolean;
+}) {
   const router = useRouter();
   const pathname = usePathname();
-  const title = getPageTitle(pathname);
+  const title = getPageTitle(pathname, painelGestorEnabled);
   const adminActive = pathname.startsWith("/admin");
   const [adminOpen, setAdminOpen] = React.useState(adminActive);
   const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
@@ -148,7 +154,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <nav className="flex-1 overflow-y-auto px-4 py-4">
         <div className="space-y-1">
-          {primaryNav.map((item) => (
+          {getPrimaryNav(painelGestorEnabled).map((item) => (
             <SidebarLink key={item.href} item={item} pathname={pathname} />
           ))}
         </div>

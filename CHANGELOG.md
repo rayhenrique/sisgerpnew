@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.3
+
+### Interno
+
+- Desativa temporariamente o Painel do Gestor por padrão e mantém a reativação por instância.
+
 ## 1.0.2
 
 ### Interno

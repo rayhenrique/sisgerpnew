@@ -1,14 +1,18 @@
+import { connection } from "next/server";
+
+import { isPainelGestorEnabled } from "@/lib/featureFlags.server";
 import { AppShell } from "@/components/app/AppShell";
 import { AuthGate } from "@/features/auth/AuthGate";
 
-export default function AppLayout({
+export default async function AppLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  await connection();
   return (
     <AuthGate>
-      <AppShell>{children}</AppShell>
+      <AppShell painelGestorEnabled={isPainelGestorEnabled()}>{children}</AppShell>
     </AuthGate>
   );
 }
