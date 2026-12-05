@@ -27,7 +27,7 @@ type Builder = {
 
 function makeSupabaseMock() {
   const jobs = new Map<string, Record<string, unknown>>();
-  let cacheHit: Record<string, unknown> | null = { cache_key: "k", storage_path: "users/u/reports/x.pdf" };
+  let cacheHit: Record<string, unknown> | null = { cache_key: "k", storage_path: "users/u/reports/transactions/job_1-2026-01-18T00-00-00-000Z.pdf" };
 
   const storageCalls: string[] = [];
 
@@ -315,7 +315,7 @@ describe("jobsController", () => {
     });
 
     expect(j.status).toEqual("READY");
-    expect(j.storage_path).toEqual("users/u/reports/x.pdf");
+    expect(j.storage_path).toEqual("users/u/reports/transactions/job_1-2026-01-18T00-00-00-000Z.pdf");
   });
 
   it("gera link de download", async () => {
@@ -332,7 +332,7 @@ describe("jobsController", () => {
       format: "PDF",
       status: "READY",
       cache_key: "k",
-      storage_path: "users/u/reports/x.pdf",
+      storage_path: "users/u/reports/transactions/job_2-2026-01-18T00-00-00-000Z.pdf",
       error_message: null,
       queued_at: new Date("2026-01-18T00:00:00.000Z").toISOString(),
       started_at: null,
@@ -346,6 +346,36 @@ describe("jobsController", () => {
       jobId: "job_2",
     });
     expect(res.url).toContain("https://example.com/");
+    const storageCalls = supabase.__storageCalls.length;
+
+    for (const path of [
+      "users/other/reports/transactions/job_2-2026-01-18T00-00-00-000Z.pdf",
+      "users/u/reports/transactions/../job_2-2026-01-18T00-00-00-000Z.pdf",
+      "users/u/reports/transactions/job_2-2026-01-18T00-00-00-000Z.csv",
+      "users/u/reports/summary_by_category/job_2-2026-01-18T00-00-00-000Z.pdf",
+    ]) {
+      supabase.__jobs.set("job_2", { ...row, storage_path: path });
+      await expect(getDownloadUrl({
+        supabase: supabase as unknown as SupabaseClient,
+        actorId: "u",
+        jobId: "job_2",
+      })).rejects.toThrow("Arquivo indisponível");
+    }
+    const cachedPath = "users/u/reports/transactions/other-2026-01-18T00-00-00-000Z.pdf";
+    supabase.__jobs.set("job_2", { ...row, storage_path: cachedPath });
+    await expect(getDownloadUrl({
+      supabase: supabase as unknown as SupabaseClient,
+      actorId: "u",
+      jobId: "job_2",
+    })).rejects.toThrow();
+    expect(supabase.__storageCalls).toHaveLength(storageCalls);
+
+    supabase.__jobs.set("other", { ...row, id: "other", storage_path: cachedPath });
+    await expect(getDownloadUrl({
+      supabase: supabase as unknown as SupabaseClient,
+      actorId: "u",
+      jobId: "job_2",
+    })).resolves.toMatchObject({ expiresInSeconds: 300 });
     expect(supabase.__storageCalls.length).toBeGreaterThan(0);
   });
 

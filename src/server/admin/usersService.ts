@@ -53,17 +53,17 @@ export async function getActorFromRequest(req: Request): Promise<Actor | null> {
     .eq("id", user.id)
     .maybeSingle();
 
-  if (profileErr) return null;
+  if (profileErr || !profileData) return null;
 
-  const role = (profileData?.role ?? "operator") as Role;
-  const active = profileData?.active ?? true;
+  const { role, active } = profileData;
+  if (role !== "operator" && role !== "admin" && role !== "superadmin") return null;
 
   return {
     id: user.id,
     email: user.email ?? null,
     role,
     active,
-    name: profileData?.name ?? (typeof user.user_metadata?.name === "string" ? user.user_metadata.name : null),
+    name: profileData.name ?? (typeof user.user_metadata?.name === "string" ? user.user_metadata.name : null),
   };
 }
 

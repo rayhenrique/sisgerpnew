@@ -103,7 +103,7 @@ function makeSupabaseMock() {
 function makeSupabaseMockWithJobs(input: { paused: boolean }) {
   const schedules = new Map<string, AnyRecord>();
   const jobs = new Map<string, AnyRecord>();
-  const cacheHit = { cache_key: "k", storage_path: "users/u/reports/x.pdf", expires_at: "2999-01-01T00:00:00.000Z" };
+  const cacheHit = { cache_key: "k", storage_path: "users/u/reports/transactions/job_1-2026-01-18T00-00-00-000Z.pdf", expires_at: "2999-01-01T00:00:00.000Z" };
   let jobSeq = 1;
 
   schedules.set("sch_1", {

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   getUser: vi.fn(),
+  getProfile: vi.fn(),
   eq: vi.fn(),
   upsert: vi.fn(),
   releases: ["1.2.0", "1.1.0"].map((version) => ({
@@ -14,7 +15,11 @@ vi.mock("@/features/releases/catalog", () => ({ deployedReleases: mocks.releases
 vi.mock("@/lib/supabase/server", () => ({
   getSupabaseServerClientWithAuth: () => ({
     auth: { getUser: mocks.getUser },
-    from: () => ({ select: () => ({ eq: mocks.eq }) }),
+    from: (table: string) => ({
+      select: () => ({
+        eq: table === "profiles" ? () => ({ maybeSingle: mocks.getProfile }) : mocks.eq,
+      }),
+    }),
   }),
   getSupabaseServiceRoleClient: () => ({ from: () => ({ upsert: mocks.upsert }) }),
 }));
@@ -33,6 +38,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   mocks.getUser.mockResolvedValue({ data: { user: { id: "user-a" } }, error: null });
   mocks.eq.mockResolvedValue({ data: [], error: null });
+  mocks.getProfile.mockResolvedValue({ data: { active: true }, error: null });
   mocks.upsert.mockResolvedValue({ error: null });
 });
 
@@ -43,6 +49,14 @@ describe("novidades autenticadas", () => {
     expect(response.headers.get("cache-control")).toBe("private, no-store");
     expect(mocks.getUser).toHaveBeenCalledWith("signed-token");
     expect(mocks.eq).toHaveBeenCalledWith("user_id", "user-a");
+    expect(mocks.upsert).not.toHaveBeenCalled();
+  });
+
+  it.each([null, { active: false }])("rejeita perfil ausente ou inativo (%j)", async (profile) => {
+    mocks.getProfile.mockResolvedValue({ data: profile, error: null });
+    expect((await GET(request())).status).toBe(401);
+    expect((await POST(request({ versions: ["1.2.0"] }))).status).toBe(401);
+    expect(mocks.eq).not.toHaveBeenCalled();
     expect(mocks.upsert).not.toHaveBeenCalled();
   });
 

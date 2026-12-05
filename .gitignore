@@ -42,3 +42,16 @@ yarn-error.log*
 
 # Local database exports
 referencia/*.sql
+
+# Dumps e backups de bancos são mantidos fora do Git.
+*.dump
+*.dmp
+*.bak
+*.backup
+*.sql.gz
+*.sql.zip
+*.sql.xz
+*.sql.zst
+*.sql.7z
+dumps/
+backups/

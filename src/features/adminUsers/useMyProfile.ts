@@ -36,13 +36,14 @@ export function useMyProfile() {
         .maybeSingle();
       if (pErr) throw new Error(pErr.message);
 
-      const role = ((p?.role ?? "operator") as Role) ?? "operator";
-      const active = p?.active ?? true;
+      if (!p) throw new Error("Perfil indisponível");
+      const role = p.role as Role;
+      const active = p.active === true;
 
       setProfile({
         id: userData.user.id,
         email: userData.user.email ?? null,
-        name: (p?.name as string | null | undefined) ?? null,
+        name: (p.name as string | null) ?? null,
         role,
         active,
       });

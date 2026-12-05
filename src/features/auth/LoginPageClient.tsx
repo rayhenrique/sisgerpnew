@@ -81,13 +81,24 @@ export function LoginPageClient() {
       return;
     }
 
-    const { error } = await supabase.auth.signInWithPassword({
+    const { data, error } = await supabase.auth.signInWithPassword({
       email: values.email,
       password: values.password,
     });
 
-    if (error) {
+    if (error || !data.user) {
       setAuthError("Email ou senha inválidos.");
+      return;
+    }
+
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .select("active")
+      .eq("id", data.user.id)
+      .maybeSingle();
+    if (profileError || profile?.active !== true) {
+      await supabase.auth.signOut({ scope: "local" });
+      setAuthError("Acesso indisponível para esta conta.");
       return;
     }
 

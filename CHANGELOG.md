@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.5
+
+### Interno
+
+- Restringe alterações de privilégios e o acesso a perfis, arquivos de relatórios e dados de backup.
+
 ## 1.0.4
 
 ### Interno

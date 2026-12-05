@@ -39,6 +39,8 @@ function fileExt(format: CreateReportJobInput["format"]) {
 }
 
 function buildCacheKey(input: {
+  actorId: string;
+  category: string;
   reportKey: string;
   periodStart: string;
   periodEnd: string;
@@ -47,6 +49,8 @@ function buildCacheKey(input: {
 }) {
   return sha256Hex(
     stableJson({
+      actorId: input.actorId,
+      category: input.category,
       reportKey: input.reportKey,
       periodStart: toDateOnly(input.periodStart),
       periodEnd: toDateOnly(input.periodEnd),
@@ -153,6 +157,40 @@ async function upsertCache(input: {
   });
 }
 
+function reportPathOwnerJob(job: ReportJobRow, path: string | null): string | null {
+  if (!path) return null;
+  const parts = path.split("/");
+  if (parts.length !== 5 ||
+    parts[0] !== "users" ||
+    parts[1] !== job.user_id ||
+    parts[2] !== "reports" ||
+    parts[3] !== job.report_key ||
+    !parts[4].endsWith("." + fileExt(job.format))) return null;
+
+  return /^([a-zA-Z0-9_-]+)-\d{4}-\d{2}-\d{2}T(?:\d{2}-){3}\d{3}Z\.(csv|xlsx|pdf)$/.exec(parts[4])?.[1] ?? null;
+}
+
+async function hasLinkedReport(
+  supabase: SupabaseClient,
+  job: ReportJobRow,
+  path: string | null,
+) {
+  const sourceId = reportPathOwnerJob(job, path);
+  if (!sourceId) return false;
+  if (sourceId === job.id) return true;
+
+  // O cache pode referenciar uma execução anterior do mesmo usuário.
+  const { data, error } = await supabase.from("report_jobs")
+    .select("id")
+    .eq("id", sourceId)
+    .eq("user_id", job.user_id)
+    .eq("status", "READY")
+    .eq("storage_path", path)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return Boolean(data);
+}
+
 export async function runJob(input: {
   supabase: SupabaseClient;
   actorId: string;
@@ -162,7 +200,7 @@ export async function runJob(input: {
 }) {
   const job = await getJob({ supabase: input.supabase, actorId: input.actorId, jobId: input.jobId });
   if (job.status === "RUNNING") return job;
-  if (job.status === "READY") return job;
+  if (job.status === "READY" && await hasLinkedReport(input.supabase, job, job.storage_path)) return job;
 
   const def = findReportDefinition(job.report_key);
   if (!def) throw new Error("Relatório inválido");
@@ -175,6 +213,8 @@ export async function runJob(input: {
   if (startErr) throw new Error(startErr.message);
 
   const cacheKey = buildCacheKey({
+    actorId: input.actorId,
+    category: job.category,
     reportKey: job.report_key,
     periodStart: job.period_start,
     periodEnd: job.period_end,
@@ -185,7 +225,7 @@ export async function runJob(input: {
   try {
     if (input.useCache) {
       const hit = await getCacheHit({ supabase: input.supabase, cacheKey });
-      if (hit) {
+      if (hit && await hasLinkedReport(input.supabase, job, hit.storage_path)) {
         const { error: updErr } = await input.supabase
           .from("report_jobs")
           .update({
@@ -321,6 +361,9 @@ export async function getDownloadUrl(input: {
 }) {
   const job = await getJob({ supabase: input.supabase, actorId: input.actorId, jobId: input.jobId });
   if (job.status !== "READY" || !job.storage_path) throw new Error("Relatório ainda não está pronto");
+  if (!await hasLinkedReport(input.supabase, job, job.storage_path)) {
+    throw new Error("Arquivo indisponível. Execute o relatório novamente.");
+  }
   const url = await createSignedDownloadUrl({
     supabase: input.supabase,
     path: job.storage_path,

@@ -23,7 +23,13 @@ async function authenticate(request: Request) {
   const supabase = getSupabaseServerClientWithAuth(token);
   if (!supabase) return null;
   const { data, error } = await supabase.auth.getUser(token);
-  return error || !data.user ? null : { supabase, userId: data.user.id };
+  if (error || !data.user) return null;
+  const { data: profile, error: profileError } = await supabase
+    .from("profiles")
+    .select("active")
+    .eq("id", data.user.id)
+    .maybeSingle();
+  return profileError || profile?.active !== true ? null : { supabase, userId: data.user.id };
 }
 
 function unavailable() {
