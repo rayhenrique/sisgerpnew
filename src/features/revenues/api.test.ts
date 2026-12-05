@@ -158,9 +158,8 @@ describe("revenues api", () => {
     ).rejects.toThrow("Informe a descrição");
   });
 
-  it("faz update consultando linha anterior e salva audit log", async () => {
+  it("atualiza a linha sem consultar ou gravar auditoria pelo cliente", async () => {
     const revenuesTable = makeRevenuesTable({
-      oldRowResult: { data: { id: "rev-1", description: "antiga" }, error: null },
       updateResult: { data: { id: "rev-1", description: "nova" }, error: null },
     });
     const auditLogsTable = makeAuditLogsTable();
@@ -186,9 +185,10 @@ describe("revenues api", () => {
       acaoId: "acao-1",
     });
 
-    expect(revenuesTable.maybeSingle).toHaveBeenCalledTimes(1);
+    expect(revenuesTable.maybeSingle).not.toHaveBeenCalled();
     expect(revenuesTable.update).toHaveBeenCalledTimes(1);
-    expect(auditLogsTable.insert).toHaveBeenCalledTimes(1);
+    expect(auditLogsTable.insert).not.toHaveBeenCalled();
+    expect(supabase.from).not.toHaveBeenCalledWith("audit_logs");
   });
 });
 

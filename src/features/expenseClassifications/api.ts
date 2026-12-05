@@ -12,34 +12,6 @@ function wrapSupabaseError(error: { message: string; code?: string; details?: st
   return err;
 }
 
-async function insertAuditLog(input: {
-  action: string;
-  modelId: string;
-  oldValues?: Record<string, unknown> | null;
-  newValues?: Record<string, unknown> | null;
-}) {
-  const supabase = getSupabaseBrowserClient();
-  if (!supabase) return;
-  try {
-    const { data: userData } = await supabase.auth.getUser();
-    const userId = userData.user?.id;
-    if (!userId) return;
-
-    const payload = {
-      user_id: userId,
-      action: input.action,
-      model_type: "expense_classifications",
-      model_id: input.modelId,
-      old_values: input.oldValues ?? null,
-      new_values: input.newValues ?? null,
-    };
-
-    await supabase.from("audit_logs").insert(payload);
-  } catch {
-    return;
-  }
-}
-
 export type ExpenseClassificationsQuery = {
   search?: string;
   status?: StatusFilter;
@@ -121,18 +93,12 @@ export async function createExpenseClassification(input: {
     active: typeof input.active === "boolean" ? input.active : true,
   };
 
-  const { data, error } = await supabase
+  const { error } = await supabase
     .from("expense_classifications")
     .insert(payload)
-    .select("id, name, code, description, active")
+    .select("id")
     .single();
   if (error) throw wrapSupabaseError(error);
-
-  await insertAuditLog({
-    action: "expense_classification.create",
-    modelId: String((data as Record<string, unknown>).id),
-    newValues: data as Record<string, unknown>,
-  });
 }
 
 export async function updateExpenseClassification(
@@ -158,27 +124,13 @@ export async function updateExpenseClassification(
     active: typeof input.active === "boolean" ? input.active : true,
   };
 
-  const { data: oldRow, error: oldErr } = await supabase
-    .from("expense_classifications")
-    .select("id, name, code, description, active")
-    .eq("id", id)
-    .maybeSingle();
-  if (oldErr) throw wrapSupabaseError(oldErr);
-
-  const { data: newRow, error } = await supabase
+  const { error } = await supabase
     .from("expense_classifications")
     .update(payload)
     .eq("id", id)
-    .select("id, name, code, description, active")
+    .select("id")
     .single();
   if (error) throw wrapSupabaseError(error);
-
-  await insertAuditLog({
-    action: "expense_classification.update",
-    modelId: id,
-    oldValues: (oldRow ?? null) as Record<string, unknown> | null,
-    newValues: newRow as Record<string, unknown>,
-  });
 }
 
 export async function setExpenseClassificationActive(
@@ -192,27 +144,13 @@ export async function setExpenseClassificationActive(
     );
   }
 
-  const { data: oldRow, error: oldErr } = await supabase
-    .from("expense_classifications")
-    .select("id, name, code, description, active")
-    .eq("id", id)
-    .maybeSingle();
-  if (oldErr) throw wrapSupabaseError(oldErr);
-
-  const { data: newRow, error } = await supabase
+  const { error } = await supabase
     .from("expense_classifications")
     .update({ active })
     .eq("id", id)
-    .select("id, name, code, description, active")
+    .select("id")
     .single();
   if (error) throw wrapSupabaseError(error);
-
-  await insertAuditLog({
-    action: active ? "expense_classification.enable" : "expense_classification.disable",
-    modelId: id,
-    oldValues: (oldRow ?? null) as Record<string, unknown> | null,
-    newValues: newRow as Record<string, unknown>,
-  });
 }
 
 export async function deleteExpenseClassification(id: string): Promise<void> {
@@ -223,22 +161,8 @@ export async function deleteExpenseClassification(id: string): Promise<void> {
     );
   }
 
-  const { data: oldRow, error: oldErr } = await supabase
-    .from("expense_classifications")
-    .select("id, name, code, description, active")
-    .eq("id", id)
-    .maybeSingle();
-  if (oldErr) throw wrapSupabaseError(oldErr);
-
   const { error } = await supabase.from("expense_classifications").delete().eq("id", id);
   if (error) throw wrapSupabaseError(error);
-
-  await insertAuditLog({
-    action: "expense_classification.delete",
-    modelId: id,
-    oldValues: (oldRow ?? null) as Record<string, unknown> | null,
-    newValues: null,
-  });
 }
 
 export async function isExpenseClassificationInUse(id: string): Promise<boolean> {

@@ -15,7 +15,10 @@ export type AuditLogItem = {
   id: string;
   createdAt: string;
   action: string;
-  actorUserId: string;
+  source: "legacy" | "application" | "trigger";
+  actorUserId: string | null;
+  actorDbRole: string | null;
+  actorSessionRole: string | null;
   actorEmail: string | null;
   actorRole: string | null;
   targetUserId: string | null;

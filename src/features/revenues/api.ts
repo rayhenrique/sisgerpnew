@@ -32,34 +32,6 @@ function wrapSupabaseError(error: { message: string; code?: string; details?: st
   return err;
 }
 
-async function insertAuditLog(input: {
-  action: string;
-  modelId: string;
-  oldValues?: Record<string, unknown> | null;
-  newValues?: Record<string, unknown> | null;
-}) {
-  const supabase = getSupabaseBrowserClient();
-  if (!supabase) return;
-  try {
-    const { data: userData } = await supabase.auth.getUser();
-    const userId = userData.user?.id;
-    if (!userId) return;
-
-    const payload = {
-      user_id: userId,
-      action: input.action,
-      model_type: "revenues",
-      model_id: input.modelId,
-      old_values: input.oldValues ?? null,
-      new_values: input.newValues ?? null,
-    };
-
-    await supabase.from("audit_logs").insert(payload);
-  } catch {
-    return;
-  }
-}
-
 export type RevenuesQuery = {
   search?: string;
   startDate?: string;
@@ -173,18 +145,12 @@ export async function createRevenue(input: {
     acao_id: input.acaoId,
   };
 
-  const { data, error } = await supabase
+  const { error } = await supabase
     .from("revenues")
     .insert(payload)
-    .select("id, description, amount, date, source_id, category_id, type")
+    .select("id")
     .single();
   if (error) throw wrapSupabaseError(error);
-
-  await insertAuditLog({
-    action: "revenue.create",
-    modelId: String((data as Record<string, unknown>).id),
-    newValues: data as Record<string, unknown>,
-  });
 }
 
 export async function updateRevenue(
@@ -227,27 +193,13 @@ export async function updateRevenue(
     acao_id: input.acaoId,
   };
 
-  const { data: oldRow, error: oldErr } = await supabase
-    .from("revenues")
-    .select("id, description, amount, date, source_id, category_id, type")
-    .eq("id", id)
-    .maybeSingle();
-  if (oldErr) throw wrapSupabaseError(oldErr);
-
-  const { data: newRow, error } = await supabase
+  const { error } = await supabase
     .from("revenues")
     .update(payload)
     .eq("id", id)
-    .select("id, description, amount, date, source_id, category_id, type")
+    .select("id")
     .single();
   if (error) throw wrapSupabaseError(error);
-
-  await insertAuditLog({
-    action: "revenue.update",
-    modelId: id,
-    oldValues: (oldRow ?? null) as Record<string, unknown> | null,
-    newValues: newRow as Record<string, unknown>,
-  });
 }
 
 export async function deleteRevenue(id: string): Promise<void> {
@@ -258,21 +210,7 @@ export async function deleteRevenue(id: string): Promise<void> {
     );
   }
 
-  const { data: oldRow, error: oldErr } = await supabase
-    .from("revenues")
-    .select("id, description, amount, date, source_id, category_id, type")
-    .eq("id", id)
-    .maybeSingle();
-  if (oldErr) throw wrapSupabaseError(oldErr);
-
   const { error } = await supabase.from("revenues").delete().eq("id", id);
   if (error) throw wrapSupabaseError(error);
-
-  await insertAuditLog({
-    action: "revenue.delete",
-    modelId: id,
-    oldValues: (oldRow ?? null) as Record<string, unknown> | null,
-    newValues: null,
-  });
 }
 

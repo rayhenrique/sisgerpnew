@@ -44,7 +44,6 @@ interface AuditLogEntry {
   action: string;
   modelType: string;
   modelId: string;
-  organizationId: string | null;
   oldValues?: Record<string, unknown> | null;
   newValues?: Record<string, unknown> | null;
 }
@@ -87,7 +86,6 @@ export class BackupController {
         action: entry.action,
         model_type: entry.modelType,
         model_id: 0, // Backup operations don't have numeric IDs
-        organization_id: entry.organizationId,
         old_values: entry.oldValues ?? null,
         new_values: {
           ...entry.newValues,
@@ -158,7 +156,6 @@ export class BackupController {
       action: 'backup.create',
       modelType: 'backups',
       modelId: backup.id,
-      organizationId: actor.organizationId,
       newValues: {
         backupType: backup.backupType,
         tablesIncluded: backup.tablesIncluded,
@@ -288,7 +285,6 @@ export class BackupController {
         action: 'backup.delete',
         modelType: 'backups',
         modelId: backupId,
-        organizationId: actor.organizationId,
         oldValues: {
           backupType: backup.backup_type,
           status: backup.status,
@@ -361,7 +357,6 @@ export class BackupController {
       action: 'backup.restore',
       modelType: 'backups',
       modelId: backupId,
-      organizationId: actor.organizationId,
       newValues: {
         restoreJobId: restoreJob.id,
         tablesRestored: restoreJob.tablesRestored,
@@ -424,7 +419,6 @@ export class BackupController {
       action: 'backup.download',
       modelType: 'backups',
       modelId: backupId,
-      organizationId: actor.organizationId,
       newValues: {
         backupType: backup.backup_type,
         fileSize: backup.file_size,

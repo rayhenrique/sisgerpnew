@@ -2,6 +2,8 @@
 create role anon;
 create role authenticated;
 create role service_role bypassrls;
+create role authenticator login noinherit;
+grant authenticated, service_role to authenticator;
 create schema auth;
 create table auth.users (id uuid primary key, raw_user_meta_data jsonb);
 create function auth.uid() returns uuid language sql stable as $$

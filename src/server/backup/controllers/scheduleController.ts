@@ -38,7 +38,6 @@ interface AuditLogEntry {
   action: string;
   modelType: string;
   modelId: string;
-  organizationId: string | null;
   oldValues?: Record<string, unknown> | null;
   newValues?: Record<string, unknown> | null;
 }
@@ -81,7 +80,6 @@ export class ScheduleController {
         action: entry.action,
         model_type: entry.modelType,
         model_id: 0, // Schedule operations don't have numeric IDs
-        organization_id: entry.organizationId,
         old_values: entry.oldValues ?? null,
         new_values: {
           ...entry.newValues,
@@ -151,7 +149,6 @@ export class ScheduleController {
       action: 'backup_schedule.create',
       modelType: 'backup_schedules',
       modelId: schedule.id,
-      organizationId: actor.organizationId,
       newValues: {
         name: schedule.name,
         frequency: schedule.frequency,
@@ -222,7 +219,6 @@ export class ScheduleController {
       action: 'backup_schedule.update',
       modelType: 'backup_schedules',
       modelId: scheduleId,
-      organizationId: actor.organizationId,
       oldValues: {
         name: existingSchedule.name,
         frequency: existingSchedule.frequency,
@@ -292,7 +288,6 @@ export class ScheduleController {
       action: 'backup_schedule.delete',
       modelType: 'backup_schedules',
       modelId: scheduleId,
-      organizationId: actor.organizationId,
       oldValues: {
         name: schedule.name,
         frequency: schedule.frequency,

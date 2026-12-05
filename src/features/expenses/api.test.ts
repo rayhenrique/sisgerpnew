@@ -170,9 +170,8 @@ describe("expenses api", () => {
     ).rejects.toThrow("Informe a descrição");
   });
 
-  it("faz update consultando linha anterior e salva audit log", async () => {
+  it("atualiza a linha sem consultar ou gravar auditoria pelo cliente", async () => {
     const expensesTable = makeExpensesTable({
-      oldRowResult: { data: { id: "exp-1", description: "antiga" }, error: null },
       updateResult: { data: { id: "exp-1", description: "nova" }, error: null },
     });
     const auditLogsTable = makeAuditLogsTable();
@@ -199,9 +198,10 @@ describe("expenses api", () => {
       classificationId: "class-1",
     });
 
-    expect(expensesTable.maybeSingle).toHaveBeenCalledTimes(1);
+    expect(expensesTable.maybeSingle).not.toHaveBeenCalled();
     expect(expensesTable.update).toHaveBeenCalledTimes(1);
-    expect(auditLogsTable.insert).toHaveBeenCalledTimes(1);
+    expect(auditLogsTable.insert).not.toHaveBeenCalled();
+    expect(supabase.from).not.toHaveBeenCalledWith("audit_logs");
   });
 });
 

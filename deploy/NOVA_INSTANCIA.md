@@ -6,7 +6,8 @@ Cada município usa um projeto Supabase, usuário Linux, domínio, porta loopbac
 
 1. Aponte os registros DNS do domínio à VPS. No CloudPanel, crie um site Node.js e um usuário dedicado, com porta interna exclusiva. Emita o certificado TLS e mantenha o proxy do site em `http://127.0.0.1:PORTA`. O Systemd inicia a aplicação.
 2. Crie um projeto Supabase exclusivo. Execute o [bootstrap](SUPABASE_BOOTSTRAP.md), prepare o administrador inicial e mantenha as chaves no gerenciador de segredos do município.
-3. Use uma cópia revisada da `main` no usuário do site, fora da raiz pública. Compare o SHA com o da entrega aprovada.
+3. Como usuário dedicado, confira `stat -c '%a %n' "$HOME"`. Se o CloudPanel criou o HOME com modo `770`, execute `chmod go-w -- "$HOME"` e confira `750`. Isso retira apenas a escrita do grupo e de outros usuários. A instalação recusa um HOME gravável por terceiros.
+4. Use uma cópia revisada da `main` no usuário do site, fora da raiz pública. Compare o SHA com o da entrega aprovada.
 
 ```bash
 git clone --branch main --single-branch --no-tags https://github.com/rayhenrique/sisgerpnew.git "$HOME/sisgerp-preparo"
@@ -43,9 +44,10 @@ Volte ao usuário dedicado. No checkout de preparação, execute:
 
 ```bash
 bash scripts/setup-instance.sh --deploy
-export PATH="$HOME/.local/bin:$PATH"
-sisgerp-status
+"$HOME/.local/bin/sisgerp-status"
 ```
+
+O instalador acrescenta o PATH ao primeiro arquivo de login Bash existente (`~/.bash_profile`, `~/.bash_login` ou `~/.profile`), ou cria `~/.profile` se nenhum existir. Abra uma nova sessão SSH e execute `command -v sisgerp-status` e `sisgerp-status`. Se o perfil for um link, estiver gravável por terceiros ou sair antes do bloco adicionado, revise-o manualmente para carregar `$HOME/.local/bin` com segurança.
 
 Confirme o hostname mostrado para o projeto Supabase já inicializado e as migrations no SHA do primeiro deploy. Confira versão, SHA, healthcheck e HTTPS pelo domínio. Teste login administrativo, operações financeiras com dados de homologação, relatórios e o estado dos módulos opcionais. Use as confirmações do [guia de atualização](ATUALIZACAO.md).
 

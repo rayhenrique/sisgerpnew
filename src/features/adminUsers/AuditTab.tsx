@@ -130,8 +130,15 @@ export function AuditTab() {
                 rows.map((l) => (
                   <TableRow key={l.id}>
                     <TableCell className="text-slate-700">{formatDateBR(l.createdAt)}</TableCell>
-                    <TableCell className="font-medium text-slate-900">{l.action}</TableCell>
-                    <TableCell className="text-slate-700">{l.actorEmail ?? l.actorUserId}</TableCell>
+                    <TableCell className="font-medium text-slate-900">
+                      {l.action}
+                      <div className="text-xs text-slate-600">
+                        {l.source === "trigger" ? "Banco" : l.source === "application" ? "Aplicação" : "Histórico"}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-slate-700">
+                      {l.actorEmail ?? l.actorUserId ?? l.actorDbRole ?? "-"}
+                    </TableCell>
                     <TableCell className="text-slate-700">{l.targetEmail ?? l.targetUserId ?? "-"}</TableCell>
                   </TableRow>
                 ))

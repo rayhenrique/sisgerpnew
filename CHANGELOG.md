@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.7
+
+### Melhorias
+
+- Na auditoria, administradores podem identificar a origem dos registros de alterações financeiras.
+
+### Interno
+
+- Registra alterações financeiras e seus autores na mesma transação e protege o histórico de auditoria.
+- Mantém os comandos operacionais disponíveis em novos logins Bash e documenta a correção segura das permissões do HOME.
+
 ## 1.0.6
 
 ### Interno

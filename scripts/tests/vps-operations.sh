@@ -258,6 +258,43 @@ bash "$scripts/install-vps-commands.sh"
 for installed in sisgerp-update sisgerp-status sisgerp-rollback sisgerp-logs sisgerp-restart; do
   [[ -x "$HOME/.local/bin/$installed" ]]
 done
+if [[ "$WINDOWS_TEST" == no ]]; then
+  # O PATH do processo pai não contém os atalhos.
+  verify_login() {
+    PATH=/usr/bin:/bin bash --login -c '
+      for item in status update rollback logs restart; do
+        [[ "$(command -v "sisgerp-$item")" == "$HOME/.local/bin/sisgerp-$item" ]] || exit 1
+      done
+      local_path=":$HOME/.local/bin:"
+      path_elements=":$PATH:"
+      remainder=${path_elements#*"$local_path"}
+      [[ "$remainder" != "$path_elements" && ":$remainder" != *"$local_path"* ]]
+    '
+  }
+  verify_login
+  for profile in .bash_profile .bash_login .profile; do
+    (
+      export HOME="$TEST_ROOT/login-${profile#.}"
+      mkdir -m 770 -- "$HOME"
+      printf '%s\n' 'export PATH=/usr/bin:/bin' 'export PROFILE_ORIGINAL=preservado' >"$HOME/$profile"
+      cp -- "$HOME/$profile" "$TEST_ROOT/original"
+      if bash "$scripts/install-vps-commands.sh"; then exit 1; fi
+      cmp -- "$HOME/$profile" "$TEST_ROOT/original"
+      chmod go-w -- "$HOME"
+      [[ "$(stat -c %a -- "$HOME")" == 750 ]]
+      if [[ "$profile" != .profile ]]; then printf '# perfil de menor precedência\n' >"$HOME/.profile"; fi
+      bash "$scripts/install-vps-commands.sh"
+      cp -- "$HOME/$profile" "$TEST_ROOT/profile-installed"
+      bash "$scripts/install-vps-commands.sh"
+      cmp -- "$HOME/$profile" "$TEST_ROOT/profile-installed"
+      grep -Fxq 'export PROFILE_ORIGINAL=preservado' "$HOME/$profile"
+      if [[ "$profile" != .profile ]]; then
+        [[ "$(cat "$HOME/.profile")" == '# perfil de menor precedência' ]]
+      fi
+      verify_login
+    )
+  done
+fi
 tty_update "$HOME/.local/bin/sisgerp-update"
 first=$(current)
 "$HOME/.local/bin/sisgerp-status"

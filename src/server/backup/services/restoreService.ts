@@ -184,8 +184,8 @@ export class RestoreService {
       throw new Error('Supabase service role client not configured');
     }
 
-    // Get list of tables to restore
-    const tablesToRestore = Object.keys(backupData.tables);
+    // O histórico é apenas exportado. Nunca apague nem reimporte a trilha.
+    const tablesToRestore = Object.keys(backupData.tables).filter(table => table !== 'audit_logs');
 
     // Define which tables use UUID vs bigint for their id column
     const uuidTables = new Set([
@@ -202,14 +202,13 @@ export class RestoreService {
       'revenues',           // References categories
       'report_schedules',   // May reference other tables
       'report_jobs',        // May reference other tables
-      'audit_logs',         // References profiles
       
       // Second: Tables that are referenced by others (parent tables)
       'expense_classifications',  // Referenced by expenses
       'categories',              // Referenced by revenues, expenses (self-referencing too)
       
       // Last: Independent tables
-      'profiles',           // Referenced by audit_logs (but we delete audit_logs first)
+      'profiles',
     ];
 
     // Filter to only tables that are in the backup

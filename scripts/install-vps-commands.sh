@@ -21,6 +21,23 @@ lock="$ops/install.lock"
 exec 8>>"$lock"
 flock -x 8
 
+# O Bash lê somente o primeiro arquivo de login disponível nesta ordem.
+login_profile="$HOME/.profile"
+for candidate in "$HOME/.bash_profile" "$HOME/.bash_login" "$login_profile"; do
+  if [[ -e "$candidate" || -L "$candidate" ]]; then
+    login_profile="$candidate"
+    break
+  fi
+done
+path_marker='# SISGERP: PATH dos comandos operacionais'
+if [[ -e "$login_profile" || -L "$login_profile" ]]; then
+  [[ -f "$login_profile" && ! -L "$login_profile" && -O "$login_profile" &&
+    -r "$login_profile" && -w "$login_profile" ]] ||
+    die "arquivo de login inseguro ou sem acesso: $login_profile."
+  mode=$(stat -c %a -- "$login_profile")
+  (( (8#$mode & 022) == 0 )) || die "arquivo de login gravável por terceiros: $login_profile."
+fi
+
 commands=(sisgerp-update sisgerp-status sisgerp-rollback sisgerp-logs sisgerp-restart)
 files=(sisgerp-command.sh install-vps-commands.sh vps-common.sh deploy-vps.sh status-vps.sh rollback-vps.sh)
 alias_target=.sisgerp-ops/current/sisgerp-command.sh
@@ -62,4 +79,15 @@ if [[ ! -L "$ops/current" || "$(readlink -- "$ops/current")" != "bundles/$digest
   ln -s -- "bundles/$digest" "$stage/link"
   mv -Tf -- "$stage/link" "$ops/current"
 fi
-printf 'Comandos SISGERP disponíveis em %s.\n' "$bin"
+if [[ ! -f "$login_profile" ]] || ! grep -Fxq -- "$path_marker" "$login_profile"; then
+  {
+    printf '\n%s\n' "$path_marker"
+    cat <<'PROFILE'
+case ":${PATH:-}:" in
+  *":$HOME/.local/bin:"*) ;;
+  *) export PATH="$HOME/.local/bin${PATH:+:$PATH}" ;;
+esac
+PROFILE
+  } >>"$login_profile"
+fi
+printf 'Comandos SISGERP disponíveis em %s em novas sessões Bash de login.\n' "$bin"

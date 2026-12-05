@@ -21,6 +21,7 @@ $$;
 
 begin;
 insert into auth.users values ('00000000-0000-0000-0000-000000000015', '{"name":"Pessoa de teste"}');
+set local session authorization authenticator;
 set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000015';
 do $$

@@ -26,8 +26,9 @@ export async function GET(req: Request) {
 
   let q = service
     .from("audit_logs")
-    .select("id, user_id, action, model_type, model_id, old_values, new_values, created_at", { count: "exact" })
-    .order("created_at", { ascending: false });
+    .select("id, user_id, action, model_type, model_id, old_values, new_values, created_at, source, actor_id, actor_db_role, actor_session_role", { count: "exact" })
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false });
 
   if (action) q = q.eq("action", action);
 
@@ -54,7 +55,10 @@ export async function GET(req: Request) {
       id: String(r.id ?? ""),
       createdAt: typeof r.created_at === "string" ? r.created_at : "",
       action: typeof r.action === "string" ? r.action : "",
-      actorUserId: typeof r.user_id === "string" ? r.user_id : null,
+      source: r.source,
+      actorUserId: typeof r.actor_id === "string" ? r.actor_id : typeof r.user_id === "string" ? r.user_id : null,
+      actorDbRole: typeof r.actor_db_role === "string" ? r.actor_db_role : null,
+      actorSessionRole: typeof r.actor_session_role === "string" ? r.actor_session_role : null,
       actorEmail,
       actorRole,
       targetUserId,

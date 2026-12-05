@@ -9,34 +9,6 @@ function wrapSupabaseError(error: { message: string; code?: string; details?: st
   return err;
 }
 
-async function insertAuditLog(input: {
-  action: string;
-  modelId: string;
-  oldValues?: Record<string, unknown> | null;
-  newValues?: Record<string, unknown> | null;
-}) {
-  const supabase = getSupabaseBrowserClient();
-  if (!supabase) return;
-  try {
-    const { data: userData } = await supabase.auth.getUser();
-    const userId = userData.user?.id;
-    if (!userId) return;
-
-    const payload = {
-      user_id: userId,
-      action: input.action,
-      model_type: "categories",
-      model_id: input.modelId,
-      old_values: input.oldValues ?? null,
-      new_values: input.newValues ?? null,
-    };
-
-    await supabase.from("audit_logs").insert(payload);
-  } catch {
-    return;
-  }
-}
-
 export async function fetchCategories(): Promise<Category[]> {
   const supabase = getSupabaseBrowserClient();
   if (!supabase) {
@@ -93,18 +65,12 @@ export async function createCategory(input: {
     active: typeof input.active === "boolean" ? input.active : true,
   };
 
-  const { data, error } = await supabase
+  const { error } = await supabase
     .from("categories")
     .insert(payload)
-    .select("id, name, type, parent_id, code, description, active, deleted_at")
+    .select("id")
     .single();
   if (error) throw wrapSupabaseError(error);
-
-  await insertAuditLog({
-    action: "category.create",
-    modelId: String((data as Record<string, unknown>).id),
-    newValues: data as Record<string, unknown>,
-  });
 }
 
 export async function updateCategory(id: string, input: {
@@ -131,27 +97,13 @@ export async function updateCategory(id: string, input: {
     active: typeof input.active === "boolean" ? input.active : true,
   };
 
-  const { data: oldRow, error: oldErr } = await supabase
-    .from("categories")
-    .select("id, name, type, parent_id, code, description, active, deleted_at")
-    .eq("id", id)
-    .maybeSingle();
-  if (oldErr) throw wrapSupabaseError(oldErr);
-
-  const { data: newRow, error } = await supabase
+  const { error } = await supabase
     .from("categories")
     .update(payload)
     .eq("id", id)
-    .select("id, name, type, parent_id, code, description, active, deleted_at")
+    .select("id")
     .single();
   if (error) throw wrapSupabaseError(error);
-
-  await insertAuditLog({
-    action: "category.update",
-    modelId: id,
-    oldValues: (oldRow ?? null) as Record<string, unknown> | null,
-    newValues: newRow as Record<string, unknown>,
-  });
 }
 
 export async function setCategoryActive(id: string, active: boolean): Promise<void> {
@@ -162,27 +114,13 @@ export async function setCategoryActive(id: string, active: boolean): Promise<vo
     );
   }
 
-  const { data: oldRow, error: oldErr } = await supabase
-    .from("categories")
-    .select("id, name, type, parent_id, code, description, active, deleted_at")
-    .eq("id", id)
-    .maybeSingle();
-  if (oldErr) throw wrapSupabaseError(oldErr);
-
-  const { data: newRow, error } = await supabase
+  const { error } = await supabase
     .from("categories")
     .update({ active })
     .eq("id", id)
-    .select("id, name, type, parent_id, code, description, active, deleted_at")
+    .select("id")
     .single();
   if (error) throw wrapSupabaseError(error);
-
-  await insertAuditLog({
-    action: active ? "category.enable" : "category.disable",
-    modelId: id,
-    oldValues: (oldRow ?? null) as Record<string, unknown> | null,
-    newValues: newRow as Record<string, unknown>,
-  });
 }
 
 export async function deleteCategory(id: string): Promise<void> {
@@ -193,22 +131,8 @@ export async function deleteCategory(id: string): Promise<void> {
     );
   }
 
-  const { data: oldRow, error: oldErr } = await supabase
-    .from("categories")
-    .select("id, name, type, parent_id, code, description, active, deleted_at")
-    .eq("id", id)
-    .maybeSingle();
-  if (oldErr) throw wrapSupabaseError(oldErr);
-
   const { error } = await supabase.from("categories").delete().eq("id", id);
   if (error) throw wrapSupabaseError(error);
-
-  await insertAuditLog({
-    action: "category.delete",
-    modelId: id,
-    oldValues: (oldRow ?? null) as Record<string, unknown> | null,
-    newValues: null,
-  });
 }
 
 export async function isCategoryInUse(id: string): Promise<boolean> {

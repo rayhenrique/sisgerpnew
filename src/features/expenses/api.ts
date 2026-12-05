@@ -42,34 +42,6 @@ function wrapSupabaseError(error: {
   return err;
 }
 
-async function insertAuditLog(input: {
-  action: string;
-  modelId: string;
-  oldValues?: Record<string, unknown> | null;
-  newValues?: Record<string, unknown> | null;
-}) {
-  const supabase = getSupabaseBrowserClient();
-  if (!supabase) return;
-  try {
-    const { data: userData } = await supabase.auth.getUser();
-    const userId = userData.user?.id;
-    if (!userId) return;
-
-    const payload = {
-      user_id: userId,
-      action: input.action,
-      model_type: "expenses",
-      model_id: input.modelId,
-      old_values: input.oldValues ?? null,
-      new_values: input.newValues ?? null,
-    };
-
-    await supabase.from("audit_logs").insert(payload);
-  } catch {
-    return;
-  }
-}
-
 export type ExpensesQuery = {
   search?: string;
   startDate?: string;
@@ -249,18 +221,12 @@ export async function createExpense(input: {
     expense_classification_id: input.classificationId,
   };
 
-  const { data, error } = await supabase
+  const { error } = await supabase
     .from("expenses")
     .insert(payload)
-    .select("id, description, amount, date, source_id, category_id, classification_id, type")
+    .select("id")
     .single();
   if (error) throw wrapSupabaseError(error);
-
-  await insertAuditLog({
-    action: "expense.create",
-    modelId: String((data as Record<string, unknown>).id),
-    newValues: data as Record<string, unknown>,
-  });
 }
 
 export async function updateExpense(
@@ -308,27 +274,13 @@ export async function updateExpense(
     expense_classification_id: input.classificationId,
   };
 
-  const { data: oldRow, error: oldErr } = await supabase
-    .from("expenses")
-    .select("id, description, amount, date, source_id, category_id, classification_id, type")
-    .eq("id", id)
-    .maybeSingle();
-  if (oldErr) throw wrapSupabaseError(oldErr);
-
-  const { data: newRow, error } = await supabase
+  const { error } = await supabase
     .from("expenses")
     .update(payload)
     .eq("id", id)
-    .select("id, description, amount, date, source_id, category_id, classification_id, type")
+    .select("id")
     .single();
   if (error) throw wrapSupabaseError(error);
-
-  await insertAuditLog({
-    action: "expense.update",
-    modelId: id,
-    oldValues: (oldRow ?? null) as Record<string, unknown> | null,
-    newValues: newRow as Record<string, unknown>,
-  });
 }
 
 export async function deleteExpense(id: string): Promise<void> {
@@ -339,21 +291,7 @@ export async function deleteExpense(id: string): Promise<void> {
     );
   }
 
-  const { data: oldRow, error: oldErr } = await supabase
-    .from("expenses")
-    .select("id, description, amount, date, source_id, category_id, classification_id, type")
-    .eq("id", id)
-    .maybeSingle();
-  if (oldErr) throw wrapSupabaseError(oldErr);
-
   const { error } = await supabase.from("expenses").delete().eq("id", id);
   if (error) throw wrapSupabaseError(error);
-
-  await insertAuditLog({
-    action: "expense.delete",
-    modelId: id,
-    oldValues: (oldRow ?? null) as Record<string, unknown> | null,
-    newValues: null,
-  });
 }
 
