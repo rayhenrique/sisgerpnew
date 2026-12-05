@@ -1,21 +1,23 @@
 #!/usr/bin/env bash
 set -euo pipefail
+if (( EUID == 0 )); then printf '%s\n' 'Execute como o usuário da instância.' >&2; exit 1; fi
+source "$(dirname -- "$0")/vps-common.sh"
 
-APP_DIR="${APP_DIR:-/var/www/sisgerp}"
-SERVICE_NAME="${SERVICE_NAME:-sisgerp}"
+(( $# == 1 || $# == 2 )) || die "uso: bash scripts/rollback-vps.sh previous|ID [--db-compatible]"
+[[ $# == 1 || "$2" == --db-compatible ]] || die "opção inválida."
+instance_config
+instance_lock
+check_environment
+check_service
+target="$1"
+if [[ "$target" == previous ]]; then target=$(pointer previous); fi
+valid_release "$target" || die "artefato de rollback inválido ou indisponível."
 
-RELEASE_ID="${1:-}"
-if [ -z "${RELEASE_ID}" ]; then
-  echo "Uso: $0 <RELEASE_ID>"
-  ls -1dt "${APP_DIR}/releases/"* 2>/dev/null | head -n 10 || true
-  exit 1
+if [[ "${2:-}" != --db-compatible ]]; then
+  [[ -t 0 ]] || die "confirme previamente a compatibilidade com o banco e use --db-compatible."
+  printf 'O artefato e o banco atual são compatíveis? Digite SIM para continuar: ' >&2
+  read -r answer
+  [[ "$answer" == SIM ]] || die "rollback cancelado."
 fi
-
-TARGET="${APP_DIR}/releases/${RELEASE_ID}"
-if [ ! -d "${TARGET}" ]; then
-  echo "Release não encontrada: ${TARGET}"
-  exit 2
-fi
-
-ln -sfn "${TARGET}" "${APP_DIR}/current"
-systemctl restart "${SERVICE_NAME}"
+log "Rollback solicitado para $target."
+activate "$target"

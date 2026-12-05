@@ -19,10 +19,6 @@ O build gera o catálogo apenas com as novidades visíveis. Em desenvolvimento, 
 
 ## Implantar
 
-- **VPS com systemd.** Execute `bash scripts/deploy-vps.sh`. O script atualiza `main` com `git pull --ff-only origin main`, instala as dependências, gera o build e reinicia o serviço. A instalação mantém o build standalone e o link `current`.
-- **CloudPanel.** Siga o [procedimento pelo terminal](CLOUDPANEL_DEPLOY_TERMINAL.md#8-atualizar-o-sistema-deploy-de-nova-versão) para atualizar `main`, compilar e reiniciar.
-- **Vercel.** Use `main` como branch de produção e o comando `npm run build` do projeto. Mantenha os crons e variáveis atuais.
+Para VPS, siga o [guia operacional](CLOUDPANEL_DEPLOY_TERMINAL.md). O checkout da `main` fica separado dos artefatos ativos. Para Vercel, mantenha a `main` como branch de produção e use `npm run build`.
 
-A configuração inicial do módulo de novidades exige que a migration `20261204184241_create_user_release_views.sql` já esteja aplicada no ambiente e que `SUPABASE_SERVICE_ROLE_KEY` esteja disponível apenas no servidor. Em um rollback, reaproveite o artefato implantado da versão anterior e preserve a tabela de confirmações. O catálogo do artefato limita as novidades à versão em execução.
-
-Ao adotar este fluxo em uma VPS que ainda contém o script anterior, atualize primeiro o checkout do servidor com `git switch main` e `git pull --ff-only origin main`. Depois execute a versão atualizada de `scripts/deploy-vps.sh`.
+A migration de confirmações é aplicada separadamente da implantação. Preserve a tabela de confirmações ao voltar a um artefato anterior. O catálogo do artefato limita as novidades à versão em execução.

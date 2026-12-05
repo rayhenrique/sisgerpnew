@@ -1,379 +1,96 @@
-# Deploy do SISGERP na VPS (CloudPanel) — Somente Terminal
+# Operação do SISGERP na VPS
 
-Este passo a passo assume que você já criou o domínio no CloudPanel (Site Node.js) e ele já aponta para o IP da VPS.
+## Instalação
 
-## 0) Descobrir o diretório raiz do site
+Use Ubuntu, Node.js 22 disponível ao usuário e em `/usr/bin/node` para o serviço, Git, curl, sudo, iproute2, util-linux, tar e Systemd. Use um usuário e grupo por instância, uma porta loopback exclusiva e uma árvore fora da raiz pública e dos aliases do Nginx. O script requer 3 GiB livres em disco e 1,5 GiB entre memória e swap.
 
-No CloudPanel, ao abrir o domínio, a tela **Definições** mostra o campo **Diretório raiz**. Esse é o caminho base do seu site. Exemplo típico:
-
-```bash
-/home/USUARIO_DO_SITE/htdocs/SEU_DOMINIO
-```
-
-Neste guia vou chamar esse caminho de:
+Como administrador, prepare o diretório privado.
 
 ```bash
-SITE_ROOT="/home/USUARIO_DO_SITE/htdocs/SEU_DOMINIO"
+sudo test ! -e /srv/sisgerp/erp && sudo test ! -L /srv/sisgerp/erp &&
+  sudo install -d -m 700 -o sisgerp-erp -g sisgerp-erp /srv/sisgerp/erp
 ```
 
-Substitua `USUARIO_DO_SITE` e `SEU_DOMINIO` pelos seus valores.
-
-## 1) Conectar por SSH
-
-Conecte na VPS via SSH (use o usuário que você preferir, idealmente não-root):
+Como usuário da instância, mantenha um checkout de preparação separado do diretório gerenciado. Use `SISGERP_CONFIG=/caminho/arquivo.conf` para escolher outra configuração. A configuração é Bash confiável com modo 600. O ambiente usa dotenv do Node sem expansões de shell e com modo 600. Preencha os valores Supabase e de cron sem imprimi-los.
 
 ```bash
-ssh root@IP_DA_VPS
+git clone --branch main --single-branch --no-tags https://github.com/rayhenrique/sisgerpnew.git "$HOME/sisgerp-preparo"
+cd "$HOME/sisgerp-preparo"
+install -d -m 700 "$HOME/.config/sisgerp"
+test ! -e "$HOME/.config/sisgerp/instance.conf" &&
+  install -m 600 deploy/sisgerp.instance.conf.example "$HOME/.config/sisgerp/instance.conf"
+${EDITOR:-nano} "$HOME/.config/sisgerp/instance.conf"
+bash scripts/install-vps.sh
+${EDITOR:-nano} /srv/sisgerp/erp/shared/.env.local
 ```
 
-Se você usar o usuário do site (criado pelo CloudPanel), ele aparece no CloudPanel na tela do domínio.
-
-Recomendação:
-- Use `root` apenas para instalar pacotes e mexer em `/etc/systemd/...`.
-- Para `git`, `npm ci`, `npm run build` e cópias dentro do app, use o **usuário do site** (ex.: `sisgerp-olhodagua`) para evitar problemas de permissão.
-
-## 2) Garantir dependências (git + node)
-
-No Ubuntu/Debian, como root:
+A unit candidata serve como referência. Escreva a unit com os parâmetros revisados em área administrada por root. O Node lê o ambiente como usuário da instância. Conceda somente o restart da unit exata.
 
 ```bash
-apt update
-apt install -y git ca-certificates curl
-```
-
-Verifique Node.js:
-
-```bash
-node -v || true
-npm -v || true
-```
-
-Se não existir Node.js (ou for muito antigo), instale Node 20:
-
-```bash
-curl -fsSL https://deb.nodesource.com/setup_20.x | bash -
-apt install -y nodejs
-node -v
-npm -v
-```
-
-## 3) Baixar o projeto do GitHub (clone)
-
-Defina o caminho do site (ajuste para o seu caso):
-
-```bash
-SITE_ROOT="/home/USUARIO_DO_SITE/htdocs/SEU_DOMINIO"
-```
-
-Você tem 2 opções de instalação:
-
-### Opção A) Instalar direto na raiz do site (SITE_ROOT)
-Use se o `SITE_ROOT` estiver vazio ou se você sabe exatamente o que está substituindo.
-
-1. Entre no diretório raiz:
-
-```bash
-mkdir -p "$SITE_ROOT"
-cd "$SITE_ROOT"
-
-```
-
-2. Clone o repositório na pasta atual (observação: o diretório precisa estar vazio):
-
-```bash
-git clone https://github.com/rayhenrique/sisgerpnew.git .
-git checkout main
-```
-
-Depois disso, considere:
-
-```bash
-APP_DIR="$SITE_ROOT"
-```
-
-### Opção B) Instalar em uma subpasta (SITE_ROOT/repo)
-Use se você quer manter o `SITE_ROOT` “limpo” e separar código/arquivos.
-
-```bash
-mkdir -p "$SITE_ROOT"
-cd "$SITE_ROOT"
-git clone https://github.com/rayhenrique/sisgerpnew.git repo
-cd repo
-git checkout main
-```
-
-Depois disso, considere:
-
-```bash
-APP_DIR="$SITE_ROOT/repo"
-```
-
-Atualizações futuras (quando já existir):
-
-```bash
-cd "$APP_DIR"
-git pull origin main
-```
-
-## 4) Configurar variáveis de ambiente (arquivo .env.local)
-
-No mesmo diretório do `package.json`, crie o `.env.local`:
-
-```bash
-cd "$APP_DIR"
-nano .env.local
-```
-
-Conteúdo mínimo (preencha com seus dados do Supabase):
-
-```env
-NODE_ENV=production
-NEXT_TELEMETRY_DISABLED=1
-
-NEXT_PUBLIC_SUPABASE_URL=https://SEU-PROJETO.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=SUA_ANON_KEY
-SUPABASE_SERVICE_ROLE_KEY=SUA_SERVICE_ROLE_KEY
-
-CRON_SECRET=SEU_CRON_SECRET
-```
-
-Notas:
-- `NEXT_PUBLIC_*` é obrigatório para o login.
-- `SUPABASE_SERVICE_ROLE_KEY` é segredo sensível (não compartilhe / não faça commit).
-
-## 5) Instalar dependências e fazer build (produção)
-
-Dentro do app:
-
-```bash
-cd "$APP_DIR"
-npm ci
-npm run build
-```
-
-### 5.1 Preparar o bundle standalone (IMPORTANTE)
-
-Quando você inicia com `node .next/standalone/server.js`, o Next espera encontrar os assets em:
-
-```bash
-.next/standalone/.next/static
-```
-
-Por isso, após o build, copie os assets para dentro do bundle standalone:
-
-```bash
-cd "$APP_DIR"
-mkdir -p .next/standalone/.next
-rm -rf .next/standalone/.next/static
-cp -R .next/static .next/standalone/.next/static
-
-rm -rf .next/standalone/public
-cp -R public .next/standalone/public
-```
-
-Se você executar esse passo como `root`, corrija as permissões do standalone:
-
-```bash
-chown -R USUARIO_DO_SITE:USUARIO_DO_SITE "$APP_DIR/.next/standalone"
-```
-
-Se você mudar `NEXT_PUBLIC_SUPABASE_URL` ou `NEXT_PUBLIC_SUPABASE_ANON_KEY` depois, faça rebuild:
-
-```bash
-cd "$APP_DIR"
-rm -rf .next
-npm run build
-mkdir -p .next/standalone/.next
-rm -rf .next/standalone/.next/static
-cp -R .next/static .next/standalone/.next/static
-rm -rf .next/standalone/public
-cp -R public .next/standalone/public
-```
-
-## 6) Subir o app como serviço (systemd)
-
-O CloudPanel normalmente faz o proxy reverso para a porta do app (frequentemente 3000). Vamos rodar o Next standalone em `127.0.0.1:3000`.
-
-### 6.1 Criar unit do systemd
-
-Como root, crie:
-
-```bash
-nano /etc/systemd/system/sisgerp.service
-```
-
-Conteúdo (ajuste `SITE_ROOT` no WorkingDirectory e o User):
-
-```ini
+sudo -i
+set -e
+test "$(runuser -u sisgerp-erp -- /usr/bin/node -p 'process.versions.node.split(".")[0]')" = 22
+test "$(systemctl show --property=LoadState --value sisgerp-erp.service)" = not-found
+(
+  set -o noclobber
+  umask 022
+  cat >/etc/systemd/system/sisgerp-erp.service <<'UNIT'
 [Unit]
-Description=SISGERP (Next.js)
+Description=SISGERP
 After=network.target
 
 [Service]
 Type=simple
-WorkingDirectory=/home/USUARIO_DO_SITE/htdocs/SEU_DOMINIO/.next/standalone
-EnvironmentFile=/home/USUARIO_DO_SITE/htdocs/SEU_DOMINIO/.env.local
-ExecStart=/usr/bin/node server.js
-Restart=always
+User=sisgerp-erp
+Group=sisgerp-erp
+WorkingDirectory=/srv/sisgerp/erp/current
+Environment=HOSTNAME=127.0.0.1 PORT=3100 NODE_ENV=production
+ExecStart=/usr/bin/node --env-file=/srv/sisgerp/erp/shared/.env.local server.js
+Restart=on-failure
 RestartSec=3
 TimeoutStopSec=20
 KillSignal=SIGINT
-User=USUARIO_DO_SITE
-Group=USUARIO_DO_SITE
+UMask=0077
+NoNewPrivileges=true
 
 [Install]
 WantedBy=multi-user.target
-```
-
-Ative e inicie:
-
-```bash
+UNIT
+)
+visudo -f /etc/sudoers.d/sisgerp-erp
+# sisgerp-erp ALL=(root) NOPASSWD: /usr/bin/systemctl restart sisgerp-erp.service
 systemctl daemon-reload
-systemctl enable sisgerp
-systemctl restart sisgerp
-systemctl status sisgerp --no-pager
+systemctl enable sisgerp-erp.service
+exit
 ```
 
-Logs:
+Configure o proxy para a porta da instância. Faça a primeira ativação como usuário do site.
+
+## Atualização e status
+
+Atualize o checkout de preparação e execute uma cópia temporária dos scripts de um único commit. O checkout gerenciado em `repo/` recebe o pull dentro do lock da instância.
 
 ```bash
-journalctl -u sisgerp -n 200 --no-pager
+(
+  set -euo pipefail
+  umask 077
+  ops="$HOME/sisgerp-preparo"
+  git -C "$ops" switch main
+  git -C "$ops" pull --ff-only origin main
+  sha=$(git -C "$ops" rev-parse HEAD)
+  test "$sha" = "$(git -C "$ops" rev-parse origin/main)"
+  tools=$(mktemp -d)
+  trap 'rm -rf -- "$tools"' EXIT
+  git -C "$ops" archive "$sha" scripts | tar -xf - -C "$tools"
+  bash "$tools/scripts/deploy-vps.sh"
+  bash "$tools/scripts/status-vps.sh"
+)
 ```
 
-### 6.2 Se a porta 3000 estiver ocupada
+O deploy valida a versão, monta o standalone isolado, alterna `current` e confirma o PID, o diretório ativo, a porta e o HTTP/JSON. A retenção preserva os artefatos ativo e anterior após a confirmação. Os logs operacionais ficam em `logs/operations.log`. Para diagnosticar um build, reproduza-o em checkout isolado. A equipe aplica migrations separadamente.
 
-Verifique:
+## Rollback
 
-```bash
-ss -ltnp | grep ':3000' || true
-```
+Verifique a compatibilidade do artefato com o banco. No bloco anterior, substitua a chamada de deploy por `bash "$tools/scripts/rollback-vps.sh" previous` ou pelo identificador exato. O comando pede confirmação no terminal. Use `--db-compatible` quando a confirmação do destino já tiver sido feita.
 
-Se precisar trocar a porta, você tem 2 opções:
-- Ajustar o proxy/porta no CloudPanel (UI), ou
-- Rodar em outra porta e adaptar o vhost do CloudPanel (mais avançado).
-
-## 7) Testes rápidos (terminal)
-
-### 7.1 Testar o app localmente na VPS
-
-```bash
-curl -fsS http://127.0.0.1:3000/api/health
-```
-
-### 7.2 Testar se CSS/JS estão servindo (evita “página sem estilo”)
-
-```bash
-CSS_PATH=$(curl -fsS http://127.0.0.1:3000/ | grep -oE '/_next/static/css/[^"]+\\.css' | head -n 1)
-echo "$CSS_PATH"
-curl -I "http://127.0.0.1:3000$CSS_PATH"
-```
-
-### 7.2 Testar pelo domínio (HTTPS)
-
-```bash
-curl -fsS https://SEU_DOMINIO/api/health
-```
-
-Se falhar no domínio mas funcionar no localhost, o problema está no proxy/vhost do CloudPanel.
-
-## 8) Atualizar o sistema (deploy de nova versão)
-
-Para produção, atualize `main` antes do build e do reinício, conforme [Versionamento e novidades](RELEASES.md).
-
-Checklist rápido antes:
-- Garanta que você está no diretório do app (onde existe `package.json`).
-- Faça os comandos como o **usuário do site** para evitar permissões quebradas.
-
-### 8.1 Atualização padrão (recomendado)
-
-Como usuário do site:
-
-```bash
-cd "$APP_DIR" &&
-git switch main &&
-git pull --ff-only origin main &&
-test "$(git rev-parse HEAD)" = "$(git rev-parse FETCH_HEAD)" &&
-npm ci --include=dev &&
-npm run build &&
-mkdir -p .next/standalone/.next &&
-rm -rf .next/standalone/.next/static &&
-cp -R .next/static .next/standalone/.next/static &&
-rm -rf .next/standalone/public &&
-cp -R public .next/standalone/public
-```
-
-Como root, reinicie o serviço:
-
-```bash
-systemctl restart sisgerp
-systemctl status sisgerp --no-pager
-```
-
-### 8.2 Comando único (para copiar/colar)
-
-```bash
-sudo -u USUARIO_DO_SITE -H bash -lc '
-cd /home/USUARIO_DO_SITE/htdocs/SEU_DOMINIO &&
-git switch main &&
-git pull --ff-only origin main &&
-test "$(git rev-parse HEAD)" = "$(git rev-parse FETCH_HEAD)" &&
-npm ci --include=dev &&
-npm run build &&
-mkdir -p .next/standalone/.next &&
-rm -rf .next/standalone/.next/static &&
-cp -R .next/static .next/standalone/.next/static &&
-rm -rf .next/standalone/public &&
-cp -R public .next/standalone/public
-' && sudo systemctl restart sisgerp && sudo systemctl status sisgerp --no-pager
-```
-
-### 8.3 Verificação pós-update
-
-```bash
-curl -fsS http://127.0.0.1:3000/api/health
-CSS_PATH=$(curl -fsS http://127.0.0.1:3000/ | grep -oE '/_next/static/css/[^"]+\\.css' | head -n 1)
-curl -I "http://127.0.0.1:3000$CSS_PATH"
-```
-
-## 9) Agendar cron (backups) via terminal
-
-Se você preferir cron por terminal (em vez de UI do CloudPanel), crie um arquivo:
-
-```bash
-nano /etc/cron.d/sisgerp
-```
-
-Conteúdo (ajuste domínio):
-
-```cron
-SHELL=/bin/bash
-PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-0 * * * * root curl -fsS -X POST -H "Authorization: Bearer SEU_CRON_SECRET" https://SEU_DOMINIO/api/backup/cron/execute-schedules >/var/log/sisgerp-cron-execute-schedules.log 2>&1
-0 2 * * * root curl -fsS -X POST -H "Authorization: Bearer SEU_CRON_SECRET" https://SEU_DOMINIO/api/backup/cron/apply-retention >/var/log/sisgerp-cron-apply-retention.log 2>&1
-```
-
-Logs:
-
-```bash
-tail -n 200 /var/log/sisgerp-cron-execute-schedules.log || true
-tail -n 200 /var/log/sisgerp-cron-apply-retention.log || true
-```
-
-## 10) Problemas comuns
-
-### “Missing environment variable: NEXT_PUBLIC_SUPABASE_URL”
-- `.env.local` não existe no servidor, está no lugar errado (fora do `repo`), ou o build foi feito sem as variáveis.
-- Solução: criar/ajustar `.env.local` → apagar `.next` → `npm run build` → reiniciar serviço.
-
-### CSS/JS 404 em `/_next/static/*` (página sem estilo)
-- Causa: `standalone` sem assets copiados.
-- Solução: executar o passo “5.1 Preparar o bundle standalone”.
-
-### systemd `status=200/CHDIR`
-- Causa: `WorkingDirectory` do serviço apontando para pasta inexistente.
-- Solução: `WorkingDirectory` deve ser `.../.next/standalone` e o start `node server.js`.
-
-### Build OK, mas site não abre no domínio
-- Verifique se o app está de pé: `curl http://127.0.0.1:3000/api/health`
-- Se OK no localhost, revise proxy/vhost no CloudPanel (porta do app).
-
+Para autorizar recuperação automática do artefato **ativo** em uma operação, confirme sua compatibilidade com o banco e prefixe a chamada com `SISGERP_RECOVER_RELEASE=ID_ATIVO`. Uma falha retorna código diferente de zero mesmo se o artefato anterior voltar a responder. Se a saúde continuar indisponível, confira `journalctl -u NOME.service` como administrador.

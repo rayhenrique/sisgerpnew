@@ -1,0 +1,11 @@
+# Copie para ~/.config/sisgerp/instance.conf com modo 600.
+DOMAIN=erp.example.org
+APP_DIR=/srv/sisgerp/erp
+PUBLIC_ROOT=/home/sisgerp-erp/htdocs/erp.example.org
+APP_USER=sisgerp-erp
+APP_GROUP=sisgerp-erp
+SERVICE_NAME=sisgerp-erp.service
+PORT=3100
+REPO_URL=https://github.com/rayhenrique/sisgerpnew.git
+ENV_FILE=/srv/sisgerp/erp/shared/.env.local
+KEEP_RELEASES=5

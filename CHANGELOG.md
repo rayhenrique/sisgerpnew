@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1
+
+### Interno
+
+- Padroniza a instalação, a atualização e a reversão do SISGERP em VPS.
+
 ## 1.0.0
 
 ### Funcionalidades
