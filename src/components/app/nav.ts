@@ -12,6 +12,7 @@ import {
   TrendingUp,
   Users,
   ShieldCheck,
+  ClipboardList,
 } from "lucide-react";
 
 export type NavItem = {
@@ -46,8 +47,12 @@ const allAdminNav: NavItem[] = [
 
 export const primaryNav = allPrimaryNav.filter((item) => item.href !== "/painel-gestor");
 
-export function getPrimaryNav(painelGestorEnabled = false) {
-  return painelGestorEnabled ? allPrimaryNav : primaryNav;
+export function getPrimaryNav(painelGestorEnabled = false, actionPlansEnabled = false) {
+  const items = painelGestorEnabled ? allPrimaryNav : primaryNav;
+  if (!actionPlansEnabled) return items;
+  const beforeReports = items.findIndex(({ href }) => href === "/relatorios");
+  return [...items.slice(0, beforeReports), { label: "Plano de Ação", href: "/plano-de-acao", Icon: ClipboardList },
+    ...items.slice(beforeReports)];
 }
 
 export const adminNav = allAdminNav.filter((item) => item.href !== "/backup");
@@ -60,8 +65,9 @@ export function getPageTitle(
   pathname: string,
   painelGestorEnabled = false,
   backupModuleEnabled = false,
+  actionPlansEnabled = false,
 ) {
-  const all = [...getPrimaryNav(painelGestorEnabled), ...getAdminNav(backupModuleEnabled)];
+  const all = [...getPrimaryNav(painelGestorEnabled, actionPlansEnabled), ...getAdminNav(backupModuleEnabled)];
 
   const direct = all.find((i) => i.href === pathname);
   if (direct) return direct.label;

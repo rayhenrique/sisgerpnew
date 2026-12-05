@@ -89,14 +89,16 @@ export function AppShell({
   children,
   painelGestorEnabled = false,
   backupModuleEnabled = false,
+  actionPlansEnabled = false,
 }: {
   children: React.ReactNode;
   painelGestorEnabled?: boolean;
   backupModuleEnabled?: boolean;
+  actionPlansEnabled?: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
-  const title = getPageTitle(pathname, painelGestorEnabled, backupModuleEnabled);
+  const title = getPageTitle(pathname, painelGestorEnabled, backupModuleEnabled, actionPlansEnabled);
   const adminActive = pathname.startsWith("/admin");
   const [adminOpen, setAdminOpen] = React.useState(adminActive);
   const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
@@ -156,7 +158,7 @@ export function AppShell({
 
       <nav className="flex-1 overflow-y-auto px-4 py-4">
         <div className="space-y-1">
-          {getPrimaryNav(painelGestorEnabled).map((item) => (
+          {getPrimaryNav(painelGestorEnabled, actionPlansEnabled).map((item) => (
             <SidebarLink key={item.href} item={item} pathname={pathname} />
           ))}
         </div>

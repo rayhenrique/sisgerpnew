@@ -20,6 +20,7 @@ import {
 } from "@/features/revenues/validation";
 import type { Revenue, RevenueRow } from "@/features/revenues/types";
 import { Button } from "@/components/ui/button";
+import { ActionPlanField } from "@/features/actionPlans/ActionPlanField";
 import {
   Dialog,
   DialogContent,
@@ -177,6 +178,7 @@ export function RevenueUpsertModal({
   revenue?: RevenueRow | Revenue | null;
   onSaved?: () => void;
 }) {
+  const [actionPlanId, setActionPlanId] = React.useState<string | null>();
   const mode: Mode = revenue?.id ? "edit" : "create";
 
   const {
@@ -220,6 +222,7 @@ export function RevenueUpsertModal({
 
   React.useEffect(() => {
     if (!open) return;
+    setActionPlanId(undefined);
     setSaveError(null);
     setCategoriesError(null);
 
@@ -323,6 +326,7 @@ export function RevenueUpsertModal({
           blocoId: values.blocoId,
           grupoId: values.grupoId,
           acaoId: values.acaoId,
+          planId: actionPlanId,
         });
       } catch (e) {
         setSaveError(e instanceof Error ? e.message : "Erro ao salvar receita");
@@ -338,6 +342,7 @@ export function RevenueUpsertModal({
           blocoId: values.blocoId,
           grupoId: values.grupoId,
           acaoId: values.acaoId,
+          planId: actionPlanId,
         });
       } catch (e) {
         setSaveError(e instanceof Error ? e.message : "Erro ao salvar receita");
@@ -362,6 +367,8 @@ export function RevenueUpsertModal({
         </DialogHeader>
 
         <form className="space-y-4" onSubmit={handleSubmit(onSubmit)}>
+          {open && <ActionPlanField key={String(revenue?.id ?? "new")} kind="revenues" entry={revenue?.id ? String(revenue.id) : undefined}
+            value={actionPlanId} onChange={setActionPlanId} />}
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1 sm:col-span-2">
               <div className="text-sm font-medium text-slate-900">

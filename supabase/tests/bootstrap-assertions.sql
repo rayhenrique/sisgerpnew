@@ -1,13 +1,15 @@
 -- Rode depois do baseline gerado no mesmo PostgreSQL descartável.
 do $$
 begin
-  if (select count(*) from pg_tables where schemaname = 'public') <> 14
+  if (select count(*) from pg_tables where schemaname = 'public') <> 17
     or exists (select from pg_tables where schemaname = 'public' and not rowsecurity)
     or exists (select from auth.users)
     or exists (select from public.profiles)
     or exists (select from public.expenses)
     or exists (select from public.revenues)
     or exists (select from public.city_settings)
+    or exists (select from public.action_plans)
+    or (select enabled from sisgerp_private.action_plans_config) is distinct from false
     or (select count(*) from storage.buckets where id in ('backups','report-files') and public is false) <> 2
     or has_column_privilege('authenticated', 'public.profiles', 'role', 'UPDATE')
     or has_column_privilege('authenticated', 'public.profiles', 'active', 'UPDATE')

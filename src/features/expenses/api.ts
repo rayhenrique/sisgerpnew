@@ -1,3 +1,4 @@
+import { saveEntryWithPlan } from "@/features/actionPlans/api";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
 import type {
   Category,
@@ -188,6 +189,7 @@ export async function createExpense(input: {
   grupoId: string;
   acaoId: string;
   classificationId: string;
+  planId?: string | null;
 }): Promise<void> {
   const supabase = getSupabaseBrowserClient();
   if (!supabase) {
@@ -221,6 +223,11 @@ export async function createExpense(input: {
     expense_classification_id: input.classificationId,
   };
 
+  if (input.planId !== undefined) {
+    await saveEntryWithPlan("expenses", null, input.planId, payload);
+    return;
+  }
+
   const { error } = await supabase
     .from("expenses")
     .insert(payload)
@@ -240,6 +247,7 @@ export async function updateExpense(
     grupoId: string;
     acaoId: string;
     classificationId: string;
+    planId?: string | null;
   }
 ): Promise<void> {
   const supabase = getSupabaseBrowserClient();
@@ -273,6 +281,11 @@ export async function updateExpense(
     acao_id: input.acaoId,
     expense_classification_id: input.classificationId,
   };
+
+  if (input.planId !== undefined) {
+    await saveEntryWithPlan("expenses", id, input.planId, payload);
+    return;
+  }
 
   const { error } = await supabase
     .from("expenses")

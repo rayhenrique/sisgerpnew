@@ -1,3 +1,4 @@
+import { saveEntryWithPlan } from "@/features/actionPlans/api";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
 import type { Category, Revenue, RevenueRow } from "@/features/revenues/types";
 
@@ -116,6 +117,7 @@ export async function createRevenue(input: {
   blocoId: string;
   grupoId: string;
   acaoId: string;
+  planId?: string | null;
 }): Promise<void> {
   const supabase = getSupabaseBrowserClient();
   if (!supabase) {
@@ -145,6 +147,11 @@ export async function createRevenue(input: {
     acao_id: input.acaoId,
   };
 
+  if (input.planId !== undefined) {
+    await saveEntryWithPlan("revenues", null, input.planId, payload);
+    return;
+  }
+
   const { error } = await supabase
     .from("revenues")
     .insert(payload)
@@ -163,6 +170,7 @@ export async function updateRevenue(
     blocoId: string;
     grupoId: string;
     acaoId: string;
+    planId?: string | null;
   }
 ): Promise<void> {
   const supabase = getSupabaseBrowserClient();
@@ -192,6 +200,11 @@ export async function updateRevenue(
     grupo_id: input.grupoId,
     acao_id: input.acaoId,
   };
+
+  if (input.planId !== undefined) {
+    await saveEntryWithPlan("revenues", id, input.planId, payload);
+    return;
+  }
 
   const { error } = await supabase
     .from("revenues")

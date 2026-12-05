@@ -1,9 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { isBackupModuleEnabled, isPainelGestorEnabled } from "@/lib/featureFlags.server";
+import { isActionPlansEnabled, isBackupModuleEnabled, isPainelGestorEnabled } from "@/lib/featureFlags.server";
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  if (pathname === "/plano-de-acao" || pathname.startsWith("/plano-de-acao/")) {
+    if (isActionPlansEnabled()) return NextResponse.next();
+    return new NextResponse("Recurso indisponível.", { status: 404, headers: { "Cache-Control": "private, no-store" } });
+  }
   const backupPage = pathname === "/backup" || pathname.startsWith("/backup/");
   if (backupPage ? isBackupModuleEnabled() : isPainelGestorEnabled()) {
     return NextResponse.next();
@@ -15,5 +19,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/painel-gestor/:path*", "/backup/:path*"],
+  matcher: ["/painel-gestor/:path*", "/backup/:path*", "/plano-de-acao/:path*"],
 };

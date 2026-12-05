@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0
+
+### Funcionalidades
+
+- Onde estiver habilitado, o Plano de Ação reúne metas, receitas e despesas vinculadas e permite acompanhar a execução em gráficos e relatórios.
+
 ## 1.0.7
 
 ### Melhorias

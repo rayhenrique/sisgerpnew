@@ -24,6 +24,7 @@ import {
 } from "@/features/expenses/api";
 import type { Expense, ExpenseRow } from "@/features/expenses/types";
 import { Button } from "@/components/ui/button";
+import { ActionPlanField } from "@/features/actionPlans/ActionPlanField";
 import {
   Dialog,
   DialogContent,
@@ -179,6 +180,7 @@ export function ExpenseUpsertModal({
   expense?: ExpenseRow | Expense | null;
   onSaved?: (action: "created" | "updated") => void;
 }) {
+  const [actionPlanId, setActionPlanId] = React.useState<string | null>();
   const mode: Mode = expense?.id ? "edit" : "create";
 
   const [categories, setCategories] = React.useState<Category[]>([]);
@@ -216,6 +218,7 @@ export function ExpenseUpsertModal({
 
   React.useEffect(() => {
     if (!open) return;
+    setActionPlanId(undefined);
     setSaveError(null);
 
     form.reset({
@@ -361,6 +364,7 @@ export function ExpenseUpsertModal({
           grupoId: values.grupoId,
           acaoId: values.acaoId,
           classificationId: values.classificationId,
+          planId: actionPlanId,
         });
         onSaved?.("updated");
       } else {
@@ -373,6 +377,7 @@ export function ExpenseUpsertModal({
           grupoId: values.grupoId,
           acaoId: values.acaoId,
           classificationId: values.classificationId,
+          planId: actionPlanId,
         });
         onSaved?.("created");
       }
@@ -402,6 +407,8 @@ export function ExpenseUpsertModal({
         ) : null}
 
         <form className="space-y-4" onSubmit={form.handleSubmit(submit)}>
+          {open && <ActionPlanField key={String(expense?.id ?? "new")} kind="expenses" entry={expense?.id ? String(expense.id) : undefined}
+            value={actionPlanId} onChange={setActionPlanId} />}
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1 sm:col-span-2">
               <div className="text-sm font-medium text-slate-900">Descrição</div>
