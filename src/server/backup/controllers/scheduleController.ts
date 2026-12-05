@@ -11,7 +11,7 @@
  * Requirements: 2.1, 2.5, 9.1, 10.5
  */
 
-import { getSupabaseServiceRoleClient } from "@/lib/supabase/server";
+import { getBackupServiceRoleClient } from "@/server/backup/access.server";
 import type {
   BackupSchedule,
   CreateScheduleInput,
@@ -69,7 +69,7 @@ export class ScheduleController {
    * Requirements: 10.5
    */
   private async insertAuditLog(entry: AuditLogEntry): Promise<void> {
-    const supabase = getSupabaseServiceRoleClient();
+    const supabase = getBackupServiceRoleClient();
     if (!supabase) {
       console.error('Supabase service role client not configured for audit logging');
       return;
@@ -188,7 +188,7 @@ export class ScheduleController {
     // Validate user has admin role
     this.validateAdminRole(actor);
 
-    const supabase = getSupabaseServiceRoleClient();
+    const supabase = getBackupServiceRoleClient();
     if (!supabase) {
       throw new Error('Supabase service role client not configured');
     }
@@ -262,7 +262,7 @@ export class ScheduleController {
     // Validate user has admin role
     this.validateAdminRole(actor);
 
-    const supabase = getSupabaseServiceRoleClient();
+    const supabase = getBackupServiceRoleClient();
     if (!supabase) {
       throw new Error('Supabase service role client not configured');
     }

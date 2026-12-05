@@ -7,7 +7,9 @@
  * Requirements: 4.2, 4.3, 4.4
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+
+afterEach(() => vi.unstubAllEnvs());
 import { StorageService } from './storageService';
 
 // Mock the Supabase client
@@ -22,6 +24,7 @@ describe('StorageService', () => {
   let mockSupabase: any;
 
   beforeEach(() => {
+    vi.stubEnv("ENABLE_BACKUP_MODULE", "true");
     storageService = new StorageService();
     
     // Reset mocks

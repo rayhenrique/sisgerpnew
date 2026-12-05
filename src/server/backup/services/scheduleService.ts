@@ -10,7 +10,7 @@
  * Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7
  */
 
-import { getSupabaseServiceRoleClient } from "@/lib/supabase/server";
+import { getBackupServiceRoleClient } from "@/server/backup/access.server";
 import type {
   BackupSchedule,
   CreateScheduleInput,
@@ -88,7 +88,7 @@ export class ScheduleService {
     // Validate user role
     this.validateRole(userRole);
 
-    const supabase = getSupabaseServiceRoleClient();
+    const supabase = getBackupServiceRoleClient();
     if (!supabase) {
       throw new Error('Supabase service role client not configured');
     }
@@ -144,7 +144,7 @@ export class ScheduleService {
     // Validate user role
     this.validateRole(userRole);
 
-    const supabase = getSupabaseServiceRoleClient();
+    const supabase = getBackupServiceRoleClient();
     if (!supabase) {
       throw new Error('Supabase service role client not configured');
     }
@@ -229,7 +229,7 @@ export class ScheduleService {
     // Validate user role
     this.validateRole(userRole);
 
-    const supabase = getSupabaseServiceRoleClient();
+    const supabase = getBackupServiceRoleClient();
     if (!supabase) {
       throw new Error('Supabase service role client not configured');
     }
@@ -255,7 +255,7 @@ export class ScheduleService {
    * Requirements: 2.2, 2.5
    */
   async getDueSchedules(): Promise<BackupSchedule[]> {
-    const supabase = getSupabaseServiceRoleClient();
+    const supabase = getBackupServiceRoleClient();
     if (!supabase) {
       throw new Error('Supabase service role client not configured');
     }
@@ -287,7 +287,7 @@ export class ScheduleService {
    * Requirements: 2.2, 2.3, 2.4
    */
   async executeSchedule(schedule: BackupSchedule): Promise<void> {
-    const supabase = getSupabaseServiceRoleClient();
+    const supabase = getBackupServiceRoleClient();
     if (!supabase) {
       throw new Error('Supabase service role client not configured');
     }
@@ -331,7 +331,7 @@ export class ScheduleService {
    * Requirements: 2.1, 2.6
    */
   async listSchedules(organizationId: string | null): Promise<BackupSchedule[]> {
-    const supabase = getSupabaseServiceRoleClient();
+    const supabase = getBackupServiceRoleClient();
     if (!supabase) {
       throw new Error('Supabase service role client not configured');
     }

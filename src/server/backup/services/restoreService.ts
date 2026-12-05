@@ -11,7 +11,7 @@
  * Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 15.6
  */
 
-import { getSupabaseServiceRoleClient } from "@/lib/supabase/server";
+import { getBackupServiceRoleClient } from "@/server/backup/access.server";
 import type {
   BackupData,
   BackupMetadata,
@@ -71,7 +71,7 @@ export class RestoreService {
       throw new Error('Restore operation requires explicit confirmation');
     }
 
-    const supabase = getSupabaseServiceRoleClient();
+    const supabase = getBackupServiceRoleClient();
     if (!supabase) {
       throw new Error('Supabase service role client not configured');
     }
@@ -179,7 +179,7 @@ export class RestoreService {
     organizationId: string | null,
     backupData: BackupData
   ): Promise<void> {
-    const supabase = getSupabaseServiceRoleClient();
+    const supabase = getBackupServiceRoleClient();
     if (!supabase) {
       throw new Error('Supabase service role client not configured');
     }
@@ -304,7 +304,7 @@ export class RestoreService {
     const warnings: string[] = [];
 
     try {
-      const supabase = getSupabaseServiceRoleClient();
+      const supabase = getBackupServiceRoleClient();
       if (!supabase) {
         errors.push('Supabase service role client not configured');
         return { valid: false, errors, warnings };

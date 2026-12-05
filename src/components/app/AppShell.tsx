@@ -6,7 +6,7 @@ import * as React from "react";
 import { ChevronDown, ChevronRight, Building2, Menu } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { adminNav, getPageTitle, getPrimaryNav, type NavItem } from "@/components/app/nav";
+import { getAdminNav, getPageTitle, getPrimaryNav, type NavItem } from "@/components/app/nav";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { useMyProfile } from "@/features/adminUsers/useMyProfile";
 import { canManageUsers } from "@/features/adminUsers/rbac";
@@ -88,13 +88,15 @@ function SidebarLink({
 export function AppShell({
   children,
   painelGestorEnabled = false,
+  backupModuleEnabled = false,
 }: {
   children: React.ReactNode;
   painelGestorEnabled?: boolean;
+  backupModuleEnabled?: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
-  const title = getPageTitle(pathname, painelGestorEnabled);
+  const title = getPageTitle(pathname, painelGestorEnabled, backupModuleEnabled);
   const adminActive = pathname.startsWith("/admin");
   const [adminOpen, setAdminOpen] = React.useState(adminActive);
   const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
@@ -189,7 +191,7 @@ export function AppShell({
                 </button>
               </CollapsibleTrigger>
               <CollapsibleContent className="mt-1 space-y-1">
-                {adminNav.map((item) => (
+                {getAdminNav(backupModuleEnabled).map((item) => (
                   <SidebarLink key={item.href} item={item} pathname={pathname} inset />
                 ))}
               </CollapsibleContent>

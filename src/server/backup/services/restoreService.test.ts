@@ -9,7 +9,9 @@
  * - Status transitions
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+
+afterEach(() => vi.unstubAllEnvs());
 import { restoreService } from './restoreService';
 import type { BackupData, UserRole } from '@/server/backup/models/types';
 
@@ -35,6 +37,7 @@ import { decompressData } from '@/server/backup/utils/compression';
 
 describe('RestoreService', () => {
   beforeEach(() => {
+    vi.stubEnv("ENABLE_BACKUP_MODULE", "true");
     vi.clearAllMocks();
   });
 

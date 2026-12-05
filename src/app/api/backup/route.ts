@@ -1,3 +1,4 @@
+import { backupDisabledResponse } from "@/server/backup/access.server";
 import { NextRequest, NextResponse } from "next/server";
 
 import { getActorFromRequest } from "@/server/admin/usersService";
@@ -20,6 +21,9 @@ import type { BackupFilters, CreateBackupOptions } from "@/server/backup/models/
  * Requirements: 3.1, 3.3, 3.4, 3.5
  */
 export async function GET(req: NextRequest) {
+  const disabled = backupDisabledResponse();
+  if (disabled) return disabled;
+
   // Authenticate user
   const adminActor = await getActorFromRequest(req);
   if (!adminActor) {
@@ -83,6 +87,9 @@ export async function GET(req: NextRequest) {
  * Requirements: 1.1, 1.2, 1.3
  */
 export async function POST(req: NextRequest) {
+  const disabled = backupDisabledResponse();
+  if (disabled) return disabled;
+
   // Authenticate user
   const adminActor = await getActorFromRequest(req);
   if (!adminActor) {

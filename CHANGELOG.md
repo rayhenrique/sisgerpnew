@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.4
+
+### Interno
+
+- Suspende preventivamente backup, restauração, agendamentos e retenção no SISGERP.
+
 ## 1.0.3
 
 ### Interno

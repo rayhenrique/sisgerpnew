@@ -14,7 +14,7 @@
  * Requirements: 1.5, 4.2, 4.3, 4.4, 5.3, 6.2
  */
 
-import { getSupabaseServiceRoleClient } from "@/lib/supabase/server";
+import { getBackupServiceRoleClient } from "@/server/backup/access.server";
 
 /**
  * StorageService class for managing backup file operations
@@ -48,7 +48,7 @@ export class StorageService {
     backupId: string,
     data: Buffer
   ): Promise<string> {
-    const supabase = getSupabaseServiceRoleClient();
+    const supabase = getBackupServiceRoleClient();
     if (!supabase) {
       throw new Error('Supabase service role client not configured');
     }
@@ -90,7 +90,7 @@ export class StorageService {
     organizationId: string,
     backupId: string
   ): Promise<Buffer> {
-    const supabase = getSupabaseServiceRoleClient();
+    const supabase = getBackupServiceRoleClient();
     if (!supabase) {
       throw new Error('Supabase service role client not configured');
     }
@@ -137,7 +137,7 @@ export class StorageService {
     organizationId: string,
     backupId: string
   ): Promise<void> {
-    const supabase = getSupabaseServiceRoleClient();
+    const supabase = getBackupServiceRoleClient();
     if (!supabase) {
       throw new Error('Supabase service role client not configured');
     }
@@ -176,7 +176,7 @@ export class StorageService {
     backupId: string,
     expiresIn: number = 3600
   ): Promise<string> {
-    const supabase = getSupabaseServiceRoleClient();
+    const supabase = getBackupServiceRoleClient();
     if (!supabase) {
       throw new Error('Supabase service role client not configured');
     }
@@ -224,7 +224,7 @@ export class StorageService {
     organizationId: string,
     backupId: string
   ): Promise<boolean> {
-    const supabase = getSupabaseServiceRoleClient();
+    const supabase = getBackupServiceRoleClient();
     if (!supabase) {
       return false;
     }

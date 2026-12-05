@@ -12,7 +12,9 @@
  * Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+
+afterEach(() => vi.unstubAllEnvs());
 import { scheduleService } from './scheduleService';
 import type { CreateScheduleInput, UpdateScheduleInput } from '@/server/backup/models/types';
 
@@ -35,6 +37,7 @@ describe('ScheduleService', () => {
   let mockSupabase: any;
 
   beforeEach(() => {
+    vi.stubEnv("ENABLE_BACKUP_MODULE", "true");
     vi.clearAllMocks();
 
     // Setup mock Supabase client

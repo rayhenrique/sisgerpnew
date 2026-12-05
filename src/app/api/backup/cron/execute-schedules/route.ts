@@ -1,3 +1,4 @@
+import { backupDisabledResponse } from "@/server/backup/access.server";
 /**
  * API Route: Execute Due Backup Schedules
  * 
@@ -28,6 +29,9 @@ import { isProduction } from "@/lib/env";
  * - 500: Internal server error
  */
 export async function POST(request: NextRequest) {
+  const disabled = backupDisabledResponse();
+  if (disabled) return disabled;
+
   try {
     const verbose = !isProduction();
 

@@ -6,7 +6,9 @@
  * Requirements: 1.1, 3.1, 4.1, 5.1, 6.1, 9.1, 2.1
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+
+afterEach(() => vi.unstubAllEnvs());
 import { NextRequest } from 'next/server';
 import { GET as getBackups, POST as createBackup } from '../route';
 import { GET as getBackup, DELETE as deleteBackup } from '../[id]/route';
@@ -73,6 +75,7 @@ describe('Backup API Integration Tests', () => {
   };
 
   beforeEach(() => {
+    vi.stubEnv("ENABLE_BACKUP_MODULE", "true");
     vi.clearAllMocks();
     vi.mocked(getActorFromRequest).mockResolvedValue(mockActor);
     vi.mocked(getSupabaseServiceRoleClient).mockReturnValue({} as any);

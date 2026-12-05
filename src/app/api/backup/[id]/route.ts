@@ -1,3 +1,4 @@
+import { backupDisabledResponse } from "@/server/backup/access.server";
 import { NextRequest, NextResponse } from "next/server";
 
 import { getActorFromRequest } from "@/server/admin/usersService";
@@ -15,6 +16,9 @@ export async function GET(
   req: NextRequest,
   ctx: { params: Promise<{ id: string }> }
 ) {
+  const disabled = backupDisabledResponse();
+  if (disabled) return disabled;
+
   // Authenticate user
   const adminActor = await getActorFromRequest(req);
   if (!adminActor) {
@@ -68,6 +72,9 @@ export async function DELETE(
   req: NextRequest,
   ctx: { params: Promise<{ id: string }> }
 ) {
+  const disabled = backupDisabledResponse();
+  if (disabled) return disabled;
+
   // Authenticate user
   const adminActor = await getActorFromRequest(req);
   if (!adminActor) {

@@ -5,7 +5,9 @@
  * and automatic deletion functionality.
  */
 
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
+
+afterEach(() => vi.unstubAllEnvs());
 import { retentionService } from './retentionService';
 import type { Backup } from '@/server/backup/models/types';
 
@@ -56,6 +58,7 @@ vi.mock('@/lib/supabase/server', () => ({
 
 describe('RetentionService', () => {
   beforeEach(() => {
+    vi.stubEnv("ENABLE_BACKUP_MODULE", "true");
     vi.clearAllMocks();
   });
 

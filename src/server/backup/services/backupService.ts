@@ -12,7 +12,7 @@
  * Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 8.1, 8.2, 8.3, 8.4, 8.6, 15.1, 15.2, 15.5
  */
 
-import { getSupabaseServiceRoleClient } from "@/lib/supabase/server";
+import { getBackupServiceRoleClient } from "@/server/backup/access.server";
 import type {
   Backup,
   BackupData,
@@ -50,7 +50,7 @@ export class BackupService {
     organizationId: string | null,
     filters?: BackupFilters
   ): Promise<Backup[]> {
-    const supabase = getSupabaseServiceRoleClient();
+    const supabase = getBackupServiceRoleClient();
     if (!supabase) {
       throw new Error('Supabase service role client not configured');
     }
@@ -112,7 +112,7 @@ export class BackupService {
   ): Promise<Backup> {
     this.validateRole(userRole);
 
-    const supabase = getSupabaseServiceRoleClient();
+    const supabase = getBackupServiceRoleClient();
     if (!supabase) {
       throw new Error('Supabase service role client not configured');
     }
@@ -212,7 +212,7 @@ export class BackupService {
     organizationId: string | null,
     tables: readonly string[]
   ): Promise<BackupData> {
-    const supabase = getSupabaseServiceRoleClient();
+    const supabase = getBackupServiceRoleClient();
     if (!supabase) {
       throw new Error('Supabase service role client not configured');
     }
@@ -269,7 +269,7 @@ export class BackupService {
   }
 
   async validateBackup(backupId: string): Promise<{ valid: boolean; error?: string }> {
-    const supabase = getSupabaseServiceRoleClient();
+    const supabase = getBackupServiceRoleClient();
     if (!supabase) {
       throw new Error('Supabase service role client not configured');
     }
@@ -331,7 +331,7 @@ export class BackupService {
   }
 
   async getBackupMetadata(backupId: string): Promise<BackupMetadata | null> {
-    const supabase = getSupabaseServiceRoleClient();
+    const supabase = getBackupServiceRoleClient();
     if (!supabase) {
       throw new Error('Supabase service role client not configured');
     }

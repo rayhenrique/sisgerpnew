@@ -10,7 +10,7 @@
  * Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 7.6
  */
 
-import { getSupabaseServiceRoleClient } from "@/lib/supabase/server";
+import { getBackupServiceRoleClient } from "@/server/backup/access.server";
 import type { Backup } from "@/server/backup/models/types";
 import { storageService } from "@/server/backup/services/storageService";
 
@@ -43,7 +43,7 @@ export class RetentionService {
     organizationId: string | null,
     retentionDays?: { full?: number; selective?: number }
   ): Promise<number> {
-    const supabase = getSupabaseServiceRoleClient();
+    const supabase = getBackupServiceRoleClient();
     if (!supabase) {
       throw new Error('Supabase service role client not configured');
     }
@@ -103,7 +103,7 @@ export class RetentionService {
     retentionDays: number,
     backupType?: 'full' | 'selective'
   ): Promise<Backup[]> {
-    const supabase = getSupabaseServiceRoleClient();
+    const supabase = getBackupServiceRoleClient();
     if (!supabase) {
       throw new Error('Supabase service role client not configured');
     }
@@ -160,7 +160,7 @@ export class RetentionService {
    * Requirements: 7.3, 7.5
    */
   async deleteExpiredBackups(backups: Backup[]): Promise<number> {
-    const supabase = getSupabaseServiceRoleClient();
+    const supabase = getBackupServiceRoleClient();
     if (!supabase) {
       throw new Error('Supabase service role client not configured');
     }

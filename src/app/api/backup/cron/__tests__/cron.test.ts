@@ -5,15 +5,21 @@
  * and execute the expected operations.
  */
 
-import { describe, it, expect, beforeAll, vi } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+
+vi.mock('@/lib/supabase/server', () => ({
+  getSupabaseServiceRoleClient: vi.fn(() => null),
+}));
 
 describe('Backup Cron Jobs', () => {
   const MOCK_CRON_SECRET = 'test-cron-secret-12345';
 
   beforeAll(() => {
-    // Set the CRON_SECRET for testing
-    process.env.CRON_SECRET = MOCK_CRON_SECRET;
+    vi.stubEnv('CRON_SECRET', MOCK_CRON_SECRET);
+    vi.stubEnv('ENABLE_BACKUP_MODULE', 'true');
   });
+
+  afterAll(() => vi.unstubAllEnvs());
 
   describe('POST /api/backup/cron/execute-schedules', () => {
     it('should reject requests without authorization header', async () => {

@@ -1,5 +1,14 @@
 # Backup Module
 
+## Suspensão preventiva (SIS-005.2)
+
+Desde a versão 1.0.4, `ENABLE_BACKUP_MODULE=false` mantém o módulo suspenso por padrão. Configure a variável no ambiente de execução de cada instância e reinicie a aplicação ao alterar seu valor. A variável ausente também mantém a suspensão. Somente o valor literal `true` libera o módulo. Mantenha-o desativado até corrigir os achados críticos da SIS-005.1 e homologar a restauração em ambiente isolado.
+
+O menu fica oculto, `/backup` e suas subrotas redirecionam para o dashboard e `/api/backup` devolve 404 nos endpoints do módulo, inclusive no cron. Agendamentos externos podem continuar chamando os endpoints e registrar erro 404. As configurações e os artefatos de backup são preservados.
+
+A flag atua no SISGERP. Se o esquema estiver exposto e os grants vigentes permitirem, o acesso direto pela Data API às tabelas `backups`, `backup_schedules` e `restore_jobs` segue as políticas do projeto. A migration 0013 prevê leitura para autenticados e mutações para administradores. A suspensão também não revoga acessos diretos ao Storage, credenciais privilegiadas ou URLs assinadas já emitidas, que seguem válidas até expirar. A revisão dos grants e das políticas do Supabase deverá ser feita separadamente.
+
+
 ## Overview
 
 The Backup Module provides comprehensive database backup and restore capabilities for SISGERP. It enables administrators to create, manage, schedule, and restore database backups to ensure data integrity and business continuity in a multi-tenant environment.

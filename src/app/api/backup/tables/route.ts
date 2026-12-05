@@ -1,3 +1,4 @@
+import { backupDisabledResponse } from "@/server/backup/access.server";
 import { NextRequest, NextResponse } from "next/server";
 
 import { getActorFromRequest } from "@/server/admin/usersService";
@@ -15,6 +16,9 @@ import { backupController, type Actor } from "@/server/backup/controllers/backup
  * Requirements: 12.3
  */
 export async function GET(req: NextRequest) {
+  const disabled = backupDisabledResponse();
+  if (disabled) return disabled;
+
   // Authenticate user
   const adminActor = await getActorFromRequest(req);
   if (!adminActor) {

@@ -1,3 +1,4 @@
+import { backupDisabledResponse } from "@/server/backup/access.server";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -26,6 +27,9 @@ export async function POST(
   req: NextRequest,
   ctx: { params: Promise<{ id: string }> }
 ) {
+  const disabled = backupDisabledResponse();
+  if (disabled) return disabled;
+
   // Authenticate user
   const adminActor = await getActorFromRequest(req);
   if (!adminActor) {

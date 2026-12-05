@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 
-import { isPainelGestorEnabled } from "@/lib/featureFlags.server";
+import { isBackupModuleEnabled, isPainelGestorEnabled } from "@/lib/featureFlags.server";
 import { AppShell } from "@/components/app/AppShell";
 import { AuthGate } from "@/features/auth/AuthGate";
 
@@ -12,7 +12,12 @@ export default async function AppLayout({
   await connection();
   return (
     <AuthGate>
-      <AppShell painelGestorEnabled={isPainelGestorEnabled()}>{children}</AppShell>
+      <AppShell
+        painelGestorEnabled={isPainelGestorEnabled()}
+        backupModuleEnabled={isBackupModuleEnabled()}
+      >
+        {children}
+      </AppShell>
     </AuthGate>
   );
 }

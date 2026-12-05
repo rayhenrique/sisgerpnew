@@ -38,7 +38,7 @@ const allPrimaryNav: NavItem[] = [
   { label: "Novidades do sistema", href: "/novidades", Icon: Sparkles },
 ];
 
-export const adminNav: NavItem[] = [
+const allAdminNav: NavItem[] = [
   { label: "Usuários", href: "/admin/usuarios", Icon: Users },
   { label: "Auditoria", href: "/admin/auditoria", Icon: ShieldCheck },
   { label: "Backups", href: "/backup", Icon: Database },
@@ -50,8 +50,18 @@ export function getPrimaryNav(painelGestorEnabled = false) {
   return painelGestorEnabled ? allPrimaryNav : primaryNav;
 }
 
-export function getPageTitle(pathname: string, painelGestorEnabled = false) {
-  const all = [...getPrimaryNav(painelGestorEnabled), ...adminNav];
+export const adminNav = allAdminNav.filter((item) => item.href !== "/backup");
+
+export function getAdminNav(backupModuleEnabled = false) {
+  return backupModuleEnabled ? allAdminNav : adminNav;
+}
+
+export function getPageTitle(
+  pathname: string,
+  painelGestorEnabled = false,
+  backupModuleEnabled = false,
+) {
+  const all = [...getPrimaryNav(painelGestorEnabled), ...getAdminNav(backupModuleEnabled)];
 
   const direct = all.find((i) => i.href === pathname);
   if (direct) return direct.label;

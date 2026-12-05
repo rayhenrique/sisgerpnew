@@ -14,7 +14,7 @@
  * Requirements: 1.1, 3.1, 4.1, 5.1, 6.1, 9.1, 9.2, 9.3, 9.4, 9.6, 9.7, 10.1, 10.2, 10.3, 10.4
  */
 
-import { getSupabaseServiceRoleClient } from "@/lib/supabase/server";
+import { getBackupServiceRoleClient } from "@/server/backup/access.server";
 import type {
   Backup,
   BackupFilters,
@@ -75,7 +75,7 @@ export class BackupController {
    * Requirements: 10.1, 10.2, 10.3, 10.4
    */
   private async insertAuditLog(entry: AuditLogEntry): Promise<void> {
-    const supabase = getSupabaseServiceRoleClient();
+    const supabase = getBackupServiceRoleClient();
     if (!supabase) {
       console.error('Supabase service role client not configured for audit logging');
       return;
@@ -186,7 +186,7 @@ export class BackupController {
     actor: Actor,
     backupId: string
   ): Promise<Backup> {
-    const supabase = getSupabaseServiceRoleClient();
+    const supabase = getBackupServiceRoleClient();
     if (!supabase) {
       throw new Error('Supabase service role client not configured');
     }
@@ -244,7 +244,7 @@ export class BackupController {
     // Validate user has admin role
     this.validateAdminRole(actor);
 
-    const supabase = getSupabaseServiceRoleClient();
+    const supabase = getBackupServiceRoleClient();
     if (!supabase) {
       throw new Error('Supabase service role client not configured');
     }
@@ -326,7 +326,7 @@ export class BackupController {
     // Validate user has admin role
     this.validateAdminRole(actor);
 
-    const supabase = getSupabaseServiceRoleClient();
+    const supabase = getBackupServiceRoleClient();
     if (!supabase) {
       throw new Error('Supabase service role client not configured');
     }
@@ -390,7 +390,7 @@ export class BackupController {
     // Validate user has admin role
     this.validateAdminRole(actor);
 
-    const supabase = getSupabaseServiceRoleClient();
+    const supabase = getBackupServiceRoleClient();
     if (!supabase) {
       throw new Error('Supabase service role client not configured');
     }
@@ -446,7 +446,7 @@ export class BackupController {
    * Requirements: 12.3
    */
   async handleGetAvailableTables(actor: Actor): Promise<TableInfo[]> {
-    const supabase = getSupabaseServiceRoleClient();
+    const supabase = getBackupServiceRoleClient();
     if (!supabase) {
       throw new Error('Supabase service role client not configured');
     }
