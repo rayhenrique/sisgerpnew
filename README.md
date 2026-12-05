@@ -27,7 +27,7 @@ SISGERP helps municipal governments manage their financial operations with featu
 ### Key Libraries
 - `@supabase/supabase-js` - Database client
 - `pdf-lib` - PDF generation
-- `xlsx` - Excel file generation
+- `write-excel-file` - Geração de planilhas XLSX
 - `zod` - Schema validation
 - `recharts` - Data visualization
 - `react-hook-form` - Form management

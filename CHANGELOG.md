@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.2
+
+### Interno
+
+- Atualiza dependências afetadas por alertas de segurança e substitui a biblioteca de exportação XLSX.
+- Desativa a limpeza de dados legada da migration 0015, preservando seu identificador.
+
 ## 1.0.1
 
 ### Interno

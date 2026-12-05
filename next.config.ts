@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  typescript: { tsconfigPath: "tsconfig.build.json" },
   compress: true,
   poweredByHeader: false,
   productionBrowserSourceMaps: false,

@@ -1,32 +1,36 @@
 import { describe, expect, it } from "vitest";
-import * as XLSX from "xlsx";
+import readExcelFile from "read-excel-file/node";
 
-import { renderSummaryByCategoryXlsx, renderTransactionsXlsx } from "./renderXlsx";
+import { renderBalanceByCategoryLevelXlsx, renderSummaryByCategoryXlsx, renderTransactionsXlsx } from "./renderXlsx";
 
 describe("renderXlsx", () => {
-  it("gera XLSX de transações", () => {
-    const bytes = renderTransactionsXlsx([
-      {
-        date: "2026-01-01",
-        type: "receita",
-        description: "Teste",
-        amount: 10,
-        categoryId: "1",
-        categoryName: "Cat",
-      },
-    ]);
-    expect(bytes.length).toBeGreaterThan(100);
-    const wb = XLSX.read(bytes, { type: "array" });
-    expect(wb.SheetNames).toContain("Transações");
+  it("preserva os cabeçalhos e tipos das transações, incluindo texto iniciado por igual", async () => {
+    const bytes = await renderTransactionsXlsx([{
+      date: "2026-01-01",
+      type: "receita",
+      description: "=Texto de teste",
+      amount: 10.25,
+      categoryId: "1",
+      categoryName: "Saúde & Educação",
+    }]);
+    expect(await readExcelFile(bytes)).toEqual([{ sheet: "Transações", data: [
+      ["Data", "Tipo", "Descrição", "Categoria", "Valor"],
+      ["2026-01-01", "receita", "=Texto de teste", "Saúde & Educação", 10.25],
+    ] }]);
   });
 
-  it("gera XLSX de resumo", () => {
-    const bytes = renderSummaryByCategoryXlsx([
-      { categoryId: null, categoryName: "Sem categoria", despesas: 5, receitas: 10, total: 5 },
+  it("preserva moeda numérica e valores negativos no resumo", async () => {
+    const bytes = await renderSummaryByCategoryXlsx([
+      { categoryId: null, categoryName: "Sem categoria", despesas: 10, receitas: 5, total: -5 },
     ]);
-    expect(bytes.length).toBeGreaterThan(100);
-    const wb = XLSX.read(bytes, { type: "array" });
-    expect(wb.SheetNames).toContain("Resumo");
+    expect(await readExcelFile(bytes)).toEqual([{ sheet: "Resumo", data: [
+      ["Categoria", "Receitas", "Despesas", "Saldo"],
+      ["Sem categoria", 5, 10, -5],
+    ] }]);
+  });
+
+  it("preserva a aba de saldo vazia sem lançamentos", async () => {
+    const bytes = await renderBalanceByCategoryLevelXlsx([]);
+    expect(await readExcelFile(bytes)).toEqual([{ sheet: "Saldo por Nível", data: [] }]);
   });
 });
-

@@ -14,7 +14,6 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 import { ArrowUpDown, ChevronLeft, ChevronRight, Columns, Sheet } from "lucide-react";
-import * as XLSX from "xlsx";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -71,42 +70,27 @@ export function ReportDataTable<TData, TValue>({
     },
   });
 
-  const handleExportExcel = () => {
-    // Get only visible columns
+  const handleExportExcel = async () => {
     const visibleColumns = table.getVisibleLeafColumns();
-    
-    // Get filtered rows (respects search/filters)
-    const filteredRows = table.getFilteredRowModel().rows;
+    const headers = visibleColumns.map((column) =>
+      typeof column.columnDef.header === "string" ? column.columnDef.header : column.id
+    );
+    const rows = table.getFilteredRowModel().rows.map((row) =>
+      visibleColumns.map((column) => {
+        const value = row.getValue(column.id);
+        if (value instanceof Date && Number.isFinite(value.getTime())) {
+          // XLSX armazena datas sem fuso. Preserve o horário local da exportação anterior.
+          return new Date(value.getTime() - value.getTimezoneOffset() * 60_000);
+        }
+        if (typeof value === "string" || typeof value === "boolean") return value;
+        return typeof value === "number" && Number.isFinite(value) ? value : null;
+      })
+    );
 
-    // Build header row with visible column names
-    const headers = visibleColumns.map((col) => {
-      const headerValue = col.columnDef.header;
-      if (typeof headerValue === "string") return headerValue;
-      return col.id;
-    });
-
-    // Build data rows with only visible columns
-    const excelData = filteredRows.map((row) => {
-      const rowData: Record<string, unknown> = {};
-      visibleColumns.forEach((col) => {
-        const cell = row.getValue(col.id);
-        rowData[col.id] = cell;
-      });
-      return rowData;
-    });
-
-    // Create worksheet
-    const ws = XLSX.utils.json_to_sheet(excelData, { header: visibleColumns.map((c) => c.id) });
-    
-    // Replace header row with friendly names
-    XLSX.utils.sheet_add_aoa(ws, [headers], { origin: "A1" });
-
-    // Create workbook and export
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Relatório");
-    
+    const { default: writeExcelFile } = await import("write-excel-file/browser");
     const timestamp = isoDateFromDateInTimeZone(new Date());
-    XLSX.writeFile(wb, `${exportFileName}_${timestamp}.xlsx`);
+    await writeExcelFile([headers, ...rows], { sheet: "Relatório", dateFormat: "m/d/yy" })
+      .toFile(exportFileName + "_" + timestamp + ".xlsx");
   };
 
   return (

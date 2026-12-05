@@ -216,7 +216,7 @@ export async function runJob(input: {
         job.format === "CSV"
           ? new TextEncoder().encode(renderTransactionsCsv(rows))
           : job.format === "XLSX"
-            ? renderTransactionsXlsx(rows)
+            ? await renderTransactionsXlsx(rows)
             : await renderTransactionsPdf({
                 rows,
                 periodStart: job.period_start,
@@ -239,7 +239,7 @@ export async function runJob(input: {
         job.format === "CSV"
           ? new TextEncoder().encode(renderSummaryByCategoryCsv(rows))
           : job.format === "XLSX"
-            ? renderSummaryByCategoryXlsx(rows)
+            ? await renderSummaryByCategoryXlsx(rows)
             : await renderSummaryByCategoryPdf({
                 rows,
                 periodStart: job.period_start,
@@ -267,7 +267,7 @@ export async function runJob(input: {
         job.format === "CSV"
           ? new TextEncoder().encode(renderBalanceByCategoryLevelCsv(rows))
           : job.format === "XLSX"
-            ? renderBalanceByCategoryLevelXlsx(rows)
+            ? await renderBalanceByCategoryLevelXlsx(rows)
             : await renderBalanceByCategoryLevelPdf({
                 rows,
                 periodStart: job.period_start || null,

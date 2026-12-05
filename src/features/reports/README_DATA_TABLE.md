@@ -260,6 +260,6 @@ To add more report types:
 ## Dependencies
 
 - `@tanstack/react-table`: ^8.x
-- `xlsx`: ^0.18.x
+- `write-excel-file`: exportação XLSX no navegador
 - `lucide-react`: Icons
 - Shadcn UI components: Button, Table, DropdownMenu, Input

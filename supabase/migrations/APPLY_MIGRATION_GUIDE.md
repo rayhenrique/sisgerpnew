@@ -65,20 +65,17 @@ supabase migration up --db-url "postgresql://postgres:[YOUR-PASSWORD]@db.zzdybdb
 5. Paste into the SQL Editor
 6. Click "Run" to execute
 
-### Option 4: Optional Clean Production Data Migration (0015)
+### Migration 0015 desativada
 
-If you want to clear sample/demonstration data (Categories, Expense Classifications, Expenses, Revenues, City Settings) and start with an empty database:
+A versão 0015 foi mantida com o mesmo nome e identificador, mas agora é inócua.
+Instalações que já registraram 0015 mantêm seu histórico. Instalações em que a
+versão está pendente programam apenas a execução inócua ao aplicar migrations
+a partir da versão 1.0.2. Não altere os registros de migrations já aplicadas.
 
-```sql
--- Run in Supabase SQL Editor:
--- File: supabase/migrations/0015_clean_sample_data.sql
-truncate table public.expenses restart identity cascade;
-truncate table public.revenues restart identity cascade;
-truncate table public.expense_classifications restart identity cascade;
-truncate table public.categories restart identity cascade;
-truncate table public.city_settings restart identity cascade;
-```
-
+O SQL destrutivo original permanece apenas no histórico Git anterior à 1.0.2.
+Antes de uma manutenção autorizada no banco, confira o diff das migrations
+pendentes e use um checkout que inclua esta correção. O deploy da aplicação
+continua separado desse procedimento.
 
 ## Verifying Migration
 
