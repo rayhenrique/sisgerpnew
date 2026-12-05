@@ -11,7 +11,11 @@ SISGERP helps municipal governments manage their financial operations with featu
 - User administration with role-based access control
 - Automated database backups and restoration
 - Audit logging for compliance
-- Multi-tenant architecture for multiple municipalities
+- Independent single-tenant installations, with a Supabase project per municipality
+
+## Operação na VPS
+
+Consulte o [índice operacional](deploy/README.md), a [instalação de uma nova instância](deploy/NOVA_INSTANCIA.md) e a [adoção em Olho d’Água](deploy/ADOCAO_OLHO_DAGUA.md).
 
 ## Technology Stack
 
@@ -84,7 +88,7 @@ SISGERP helps municipal governments manage their financial operations with featu
 - **Retention Policies**: Automatic cleanup of old backups
 - **Download**: Export backup files for external storage
 - **Validation**: Integrity checks for backup files
-- **Multi-tenant**: Organization-scoped backup isolation
+- **Isolation**: Storage and database access are scoped to the Supabase project
 
 See [BACKUP_MODULE.md](BACKUP_MODULE.md) for complete backup documentation.
 

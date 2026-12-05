@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.6
+
+### Interno
+
+- Padroniza a instalação de instâncias, a preparação do Supabase e os comandos operacionais na VPS.
+
 ## 1.0.5
 
 ### Interno

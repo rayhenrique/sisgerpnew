@@ -14,6 +14,7 @@ instance_config() {
   read -r owner mode < <(stat -c '%u %a' -- "$config")
   [[ "$owner" == "$EUID" && "$mode" == 600 ]] || die "a configuração deve pertencer ao usuário e ter modo 600."
   # Configuração Bash pertencente ao próprio operador.
+  # shellcheck source=/dev/null
   source "$config"
   [[ "${APP_USER:-}" =~ ^[a-z_][a-z0-9_-]*$ && "${APP_GROUP:-}" =~ ^[a-z_][a-z0-9_-]*$ &&
     "$APP_USER" == "$(id -un)" && "$APP_GROUP" == "$(id -gn)" ]] ||
@@ -122,6 +123,82 @@ update_repo() {
   SHA="$head"
 }
 
+
+supabase_project() {
+  node - "$1" <<'NODE'
+const { readFileSync } = require("node:fs");
+const { parseEnv } = require("node:util");
+try {
+  const value = parseEnv(readFileSync(process.argv[2], "utf8")).NEXT_PUBLIC_SUPABASE_URL;
+  const url = new URL(value);
+  if (url.protocol !== "https:" || url.origin + "/" !== url.href || url.port) process.exit(1);
+  if (!/^[a-z0-9.-]+$/.test(url.hostname)) process.exit(1);
+  process.stdout.write(url.hostname);
+} catch {
+  process.exit(1);
+}
+NODE
+}
+
+safe_rollback_version() {
+  case "$1" in
+    0.*|1.0.[0-4]) return 1 ;;
+  esac
+}
+
+confirm_deployment() {
+  local repo="$APP_DIR/repo" active active_sha base changes answer
+  local -a meta
+  [[ -t 0 ]] || die "execute a atualização em terminal interativo."
+  TARGET_VERSION=$(git -C "$repo" show "$SHA:package.json" |
+    node -e 'const data = JSON.parse(require("node:fs").readFileSync(0, "utf8")); process.stdout.write(data.version)') ||
+    die "não foi possível ler a versão do SHA pretendido."
+  valid_version "$TARGET_VERSION" || die "versão SemVer inválida."
+  TARGET_PROJECT=$(supabase_project "$ENV_FILE") || die "URL Supabase inválida. Confira o arquivo de ambiente."
+
+  active=$(pointer current) || return 1
+  if [[ -n "$active" ]]; then
+    mapfile -t meta <"$APP_DIR/releases/$active/release.meta"
+    active_sha=${meta[1]}
+    git -C "$repo" cat-file -e "$active_sha^{commit}" ||
+      die "SHA ativo ausente no repositório. Não é possível determinar as migrations alteradas."
+    base=$active_sha
+    printf 'Ativo: %s (%s)\n' "${meta[0]}" "$active_sha"
+  else
+    base=$(git -C "$repo" hash-object -w -t tree --stdin </dev/null) ||
+      die "não foi possível calcular a base inicial."
+    printf 'Ativo: nenhum artefato.\n'
+  fi
+
+  changes=$(git -C "$repo" -c core.quotePath=true diff --name-status --no-renames "$base" "$SHA" \
+    -- ':(glob)supabase/migrations/**/*.sql') || die "não foi possível comparar as migrations."
+  printf 'Pretendido: %s (%s)\n' "$TARGET_VERSION" "$SHA"
+  if [[ -n "$changes" ]]; then
+    printf 'Projeto Supabase: %s\nMigrations alteradas (A/M/D):\n%s\n' "$TARGET_PROJECT" "$changes"
+    printf 'Confirme a aplicação manual e a revisão de exclusões: MIGRATIONS APLICADAS %s %s\n> ' "$SHA" "$TARGET_PROJECT"
+    if ! read -r answer || [[ "$answer" != "MIGRATIONS APLICADAS $SHA $TARGET_PROJECT" ]]; then
+      die "migrations sem confirmação para o SHA pretendido."
+    fi
+    log "Aplicação manual de migrations declarada para $SHA no projeto $TARGET_PROJECT."
+  fi
+  printf 'Para compilar, digite: ATUALIZAR %s %s\n> ' "$TARGET_VERSION" "$SHA"
+  if ! read -r answer || [[ "$answer" != "ATUALIZAR $TARGET_VERSION $SHA" ]]; then
+    die "atualização cancelada."
+  fi
+
+  unset SISGERP_RECOVER_RELEASE
+  if [[ -n "$active" ]] && ! safe_rollback_version "${meta[0]}"; then
+    printf 'Recuperação automática bloqueada para a versão %s por segurança.\n' "${meta[0]}"
+  elif [[ -n "$active" ]]; then
+    printf 'Se o banco atual for compatível com %s, digite RECUPERAR %s. Enter desativa a recuperação automática.\n> ' "$active" "$active_sha"
+    read -r answer || die "confirmação de recuperação interrompida."
+    if [[ -n "$answer" ]]; then
+      [[ "$answer" == "RECUPERAR $active_sha" ]] || die "confirmação de recuperação inválida."
+      SISGERP_RECOVER_RELEASE=$active
+    fi
+  fi
+}
+
 valid_version() {
   [[ "$1" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ && "${#1}" -le 64 ]]
 }
@@ -221,6 +298,11 @@ activate() {
   [[ "$target" != "$old" ]] || die "o artefato já está selecionado em current."
   [[ -z "$recover" || "$recover" == "$old" ]] ||
     die "a autorização de recuperação deve corresponder ao artefato atual."
+  if [[ -n "$recover" ]]; then
+    local recovery_version
+    read -r recovery_version <"$APP_DIR/releases/$old/release.meta"
+    safe_rollback_version "$recovery_version" || die "recuperação bloqueada para a versão $recovery_version por segurança."
+  fi
   if [[ -n "$old" ]]; then point previous "$old" || die "não foi possível registrar previous."; fi
   if ! point current "$target"; then
     point previous "$previous" || die "não foi possível restaurar previous após falha em current."
