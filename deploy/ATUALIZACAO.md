@@ -1,5 +1,7 @@
 # Atualizar o SISGERP
 
+Desde a 1.2.0, o update verifica antes do build o HOME e o perfil de login selecionado pelo Bash (.bash_profile, .bash_login e .profile, nessa ordem). Corrija a escrita de grupo e outros com `chmod go-w -- "$HOME"` ou `chmod go-w -- "$HOME/.bash_profile"`, conforme o caminho apontado e se ele pertencer ao usuário da instância. A verificação também recusa links e arquivos de outro proprietário. Na primeira atualização a partir da 1.1.0, instale os comandos do SHA aprovado pelo [guia de adoção](ADOCAO_OLHO_DAGUA.md) para que a verificação rode já nesse update.
+
 Os comandos usam `~/.config/sisgerp/instance.conf` ou `SISGERP_CONFIG` e rodam como usuário dedicado.
 
 ```bash

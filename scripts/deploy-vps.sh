@@ -8,6 +8,7 @@ source "$script_dir/vps-common.sh"
 refresh_commands=${1:-}
 instance_config
 instance_lock exclusive
+check_login_profile
 check_environment
 check_resources
 check_port

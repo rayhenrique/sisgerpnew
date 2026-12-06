@@ -42,6 +42,29 @@ managed_dir() {
   [[ -d "$1" && ! -L "$1" && -O "$1" && -w "$1" ]] || die "diretório inválido ou sem acesso: $1."
 }
 
+check_login_profile() {
+  local candidate mode guidance
+  managed_dir "$HOME"
+  mode=$(stat -c %a -- "$HOME")
+  (( (8#$mode & 022) == 0 )) || die 'HOME gravável por terceiros. Como proprietário, execute chmod go-w -- "$HOME".'
+  # O Bash lê somente o primeiro arquivo de login disponível nesta ordem.
+  login_profile="$HOME/.profile"
+  for candidate in "$HOME/.bash_profile" "$HOME/.bash_login" "$login_profile"; do
+    if [[ -e "$candidate" || -L "$candidate" ]]; then
+      login_profile="$candidate"
+      break
+    fi
+  done
+  if [[ -e "$login_profile" || -L "$login_profile" ]]; then
+    [[ -f "$login_profile" && ! -L "$login_profile" && -O "$login_profile" &&
+      -r "$login_profile" && -w "$login_profile" ]] ||
+      die "arquivo de login inseguro ou sem acesso: $login_profile."
+    mode=$(stat -c %a -- "$login_profile")
+    printf -v guidance "%q" "$login_profile"
+    (( (8#$mode & 022) == 0 )) || die "arquivo de login gravável por terceiros: $login_profile. Como proprietário, execute chmod go-w -- $guidance."
+  fi
+}
+
 instance_lock() {
   local mode="${1:-exclusive}" lock="$APP_DIR/shared/operations.lock" directory
   for directory in "$APP_DIR" "$APP_DIR"/{shared,releases,logs}; do managed_dir "$directory"; done

@@ -2,7 +2,7 @@
 
 A instância já está preparada. Preserve `sisgerp.service`, `instance.conf`, o drop-in, o sudoers, o ambiente, os releases e a configuração CloudPanel/Nginx. Use o checkout de preparação existente, separado do checkout gerenciado. Execute como `sisgerp-olhodagua` depois que a entrega aprovada estiver disponível na `main`.
 
-Confira `stat -c '%a %n' "$HOME"`. Se o CloudPanel deixou o HOME com modo `770`, execute `chmod go-w -- "$HOME"` como usuário dedicado e confira `750`.
+Confira `stat -c '%a %n' "$HOME"`. Se o CloudPanel deixou o HOME com modo `770`, execute `chmod go-w -- "$HOME"` como usuário dedicado e confira `750`. Confira também o primeiro perfil presente na ordem `.bash_profile`, `.bash_login`, `.profile`. Se o arquivo regular e de sua propriedade estiver gravável por grupo ou outros, execute `chmod go-w` no arquivo apontado.
 
 ```bash
 cd "$HOME/sisgerp-adocao"

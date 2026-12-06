@@ -308,6 +308,18 @@ SOCKET_PID=4040 reject deploy
 WRONG_USER=other reject deploy
 UNIT_ENV_FILE=/tmp/configurable-by-user reject deploy
 
+if [[ "$WINDOWS_TEST" == no ]]; then
+  login="$HOME/.bash_profile"
+  printf "# perfil de maior precedência\n" >"$login"
+  chmod g+w -- "$login"
+  cp -- "$TEST_ROOT/archives" "$TEST_ROOT/archives-before-login-check"
+  if run deploy >"$TEST_ROOT/login-error" 2>&1; then exit 1; fi
+  grep -Fq "chmod go-w" "$TEST_ROOT/login-error"
+  cmp -- "$TEST_ROOT/archives" "$TEST_ROOT/archives-before-login-check"
+  [[ "$(current)" == "$first" ]]
+  chmod go-w -- "$login"
+fi
+
 DIVERGED=yes reject deploy
 AHEAD=yes reject deploy
 DIRTY=yes reject deploy

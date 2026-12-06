@@ -1,4 +1,5 @@
 import * as React from "react";
+import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,6 +18,9 @@ export function ReportCatalogCard(props: {
         <CardTitle>Catálogo</CardTitle>
       </CardHeader>
       <CardContent>
+        <Link href="/relatorios/saldos-por-fonte" className="mb-2 block rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium hover:bg-slate-50">
+          Saldos por Fonte de Recurso
+        </Link>
         {props.loading ? (
           <div className="text-sm text-slate-600">Carregando...</div>
         ) : props.error ? (

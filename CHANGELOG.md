@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.0
+
+### Funcionalidades
+
+- Consulte saldos, receitas e despesas por fonte de recurso, com filtros e exportação do relatório.
+
+### Interno
+
+- Valida as permissões dos arquivos de login antes de iniciar o build na VPS.
+
 ## 1.1.0
 
 ### Funcionalidades

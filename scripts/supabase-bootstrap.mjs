@@ -18,6 +18,7 @@ const migrations = [
   "20261205120000_restrict_sensitive_access",
   "20261205130000_financial_audit",
   "20261205140000_action_plans",
+  "20261205150000_source_balances",
 ];
 
 const prerequisites = `do $$
@@ -69,7 +70,7 @@ if (argument === "--versions") {
   const fragments = migrations.map((name) => {
     const url = new URL("../supabase/migrations/" + name + ".sql", import.meta.url);
     let sql = readFileSync(url, "utf8").replaceAll("\r\n", "\n").trim();
-    if (["20261205120000_restrict_sensitive_access", "20261205130000_financial_audit", "20261205140000_action_plans"].includes(name)) {
+    if (["20261205120000_restrict_sensitive_access", "20261205130000_financial_audit", "20261205140000_action_plans", "20261205150000_source_balances"].includes(name)) {
       if (!sql.startsWith("begin;\n") || !sql.endsWith("\ncommit;")) {
         throw new Error("Limites transacionais inesperados em " + name);
       }
@@ -80,7 +81,7 @@ if (argument === "--versions") {
   });
 
   process.stdout.write([
-    "-- SISGERP 1.1.0 — baseline para projeto Supabase novo",
+    "-- SISGERP 1.2.0 — baseline para projeto Supabase novo",
     "begin;",
     prerequisites,
     ...fragments,

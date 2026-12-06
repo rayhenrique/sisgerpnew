@@ -10,7 +10,8 @@ source_dir=${1:-$script_dir}
 [[ -d "$source_dir" && ! -L "$source_dir" ]] || die "diretório de scripts inválido."
 bin="$HOME/.local/bin"
 ops="$bin/.sisgerp-ops"
-for dir in "$HOME" "$HOME/.local" "$bin" "$ops" "$ops/bundles"; do
+check_login_profile
+for dir in "$HOME/.local" "$bin" "$ops" "$ops/bundles"; do
   [[ -e "$dir" || -L "$dir" ]] || mkdir -m 700 -- "$dir"
   managed_dir "$dir"
   mode=$(stat -c %a -- "$dir")
@@ -21,22 +22,8 @@ lock="$ops/install.lock"
 exec 8>>"$lock"
 flock -x 8
 
-# O Bash lê somente o primeiro arquivo de login disponível nesta ordem.
-login_profile="$HOME/.profile"
-for candidate in "$HOME/.bash_profile" "$HOME/.bash_login" "$login_profile"; do
-  if [[ -e "$candidate" || -L "$candidate" ]]; then
-    login_profile="$candidate"
-    break
-  fi
-done
+check_login_profile
 path_marker='# SISGERP: PATH dos comandos operacionais'
-if [[ -e "$login_profile" || -L "$login_profile" ]]; then
-  [[ -f "$login_profile" && ! -L "$login_profile" && -O "$login_profile" &&
-    -r "$login_profile" && -w "$login_profile" ]] ||
-    die "arquivo de login inseguro ou sem acesso: $login_profile."
-  mode=$(stat -c %a -- "$login_profile")
-  (( (8#$mode & 022) == 0 )) || die "arquivo de login gravável por terceiros: $login_profile."
-fi
 
 commands=(sisgerp-update sisgerp-status sisgerp-rollback sisgerp-logs sisgerp-restart)
 files=(sisgerp-command.sh install-vps-commands.sh vps-common.sh deploy-vps.sh status-vps.sh rollback-vps.sh)
