@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.1
+
+### Correções
+
+- Corrigido o acesso ao relatório de saldos por fonte de recurso pela central de Relatórios.
+
 ## 1.2.0
 
 ### Funcionalidades

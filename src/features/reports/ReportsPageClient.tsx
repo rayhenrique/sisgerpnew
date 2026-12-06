@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { ArrowLeft, FileDown, Layers, Loader2, PieChart, RotateCcw, Scale, Sheet, TrendingDown, TrendingUp } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeft, FileDown, Layers, Loader2, PieChart, RotateCcw, Scale, Sheet, Wallet, TrendingDown, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -26,8 +27,10 @@ import { formatDateBR, isoDateFromDateInTimeZone, isoDateFromPartsInTimeZone } f
 
 type ReportType = "receitas" | "despesas" | "balanco" | "classificacao" | "saldos";
 
-type ReportCardConfig = {
-  id: ReportType;
+type ReportCardConfig = (
+  | { id: ReportType; href?: never }
+  | { id: "saldos-por-fonte"; href: string }
+) & {
   title: string;
   description: string;
   icon: React.ElementType;
@@ -76,6 +79,15 @@ const REPORT_CARDS: ReportCardConfig[] = [
     iconColor: "text-amber-600",
     iconBg: "bg-amber-50",
   },
+  {
+    id: "saldos-por-fonte",
+    href: "/relatorios/saldos-por-fonte",
+    title: "Saldos por Fonte de Recurso",
+    description: "Receitas, despesas e saldos por fonte de recurso.",
+    icon: Wallet,
+    iconColor: "text-teal-600",
+    iconBg: "bg-teal-50",
+  },
 ];
 
 export function ReportsPageClient() {
@@ -100,34 +112,43 @@ export function ReportsPageClient() {
       </div>
 
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-        {REPORT_CARDS.map((card) => (
-          <Card
-            key={card.id}
-            className="group cursor-pointer border border-slate-200 bg-white p-6 transition-all hover:shadow-lg hover:-translate-y-1"
-            onClick={() => setSelectedReport(card.id)}
-          >
-            <div className="space-y-4">
-              <div className={`inline-flex rounded-lg p-3 ${card.iconBg}`}>
-                <card.icon className={`h-6 w-6 ${card.iconColor}`} />
+        {REPORT_CARDS.map(({ id, href, ...card }) => {
+          const selectReport = id === "saldos-por-fonte" ? undefined : () => setSelectedReport(id);
+          return (
+            <Card
+              key={id}
+              className={`group border border-slate-200 bg-white p-6 transition-all hover:shadow-lg hover:-translate-y-1 ${selectReport ? "cursor-pointer" : ""}`}
+              onClick={selectReport}
+            >
+              <div className="space-y-4">
+                <div className={`inline-flex rounded-lg p-3 ${card.iconBg}`}>
+                  <card.icon className={`h-6 w-6 ${card.iconColor}`} />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-slate-900">{card.title}</h3>
+                  <p className="mt-1 text-sm text-slate-600">{card.description}</p>
+                </div>
+                {href ? (
+                  <Button asChild variant="secondary" size="sm" className="w-full group-hover:bg-slate-50">
+                    <Link href={href}>Selecionar</Link>
+                  </Button>
+                ) : (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className="w-full group-hover:bg-slate-50"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      selectReport?.();
+                    }}
+                  >
+                    Selecionar
+                  </Button>
+                )}
               </div>
-              <div>
-                <h3 className="font-semibold text-slate-900">{card.title}</h3>
-                <p className="mt-1 text-sm text-slate-600">{card.description}</p>
-              </div>
-              <Button
-                variant="secondary"
-                size="sm"
-                className="w-full group-hover:bg-slate-50"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setSelectedReport(card.id);
-                }}
-              >
-                Selecionar
-              </Button>
-            </div>
-          </Card>
-        ))}
+            </Card>
+          );
+        })}
       </div>
     </div>
   );
